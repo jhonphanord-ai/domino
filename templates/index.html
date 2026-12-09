@@ -320,7 +320,6 @@
             canvas.innerHTML = '';
             if (!rawBoard || rawBoard.length === 0) return;
 
-            // Sipòte toulede fòma: [a, b] oswa {tile: [a, b]}
             const board = rawBoard.map(item => Array.isArray(item) ? item : item.tile);
 
             const LONG = 68;
@@ -494,7 +493,6 @@
                 });
             }
 
-            // Si videyo aktive, konekte ak lòt jwè yo
             if (localStream && state.playersInfo) {
                 connectToAllPeers(state.playersInfo);
             }
@@ -569,6 +567,7 @@
         let camOn = true;
         let micOn = true;
         const peerConnections = {};
+        const pendingCandidates = {};
 
         async function startLocalMedia() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -633,6 +632,7 @@
                 vid.id = `video-${peerId}`;
                 vid.autoplay = true;
                 vid.playsInline = true;
+                vid.muted = false;
 
                 const label = document.createElement("span");
                 label.className = "video-label";
@@ -646,6 +646,7 @@
             if (videoEl.srcObject !== stream) {
                 videoEl.srcObject = stream;
             }
+            videoEl.play().catch(() => {});
         }
 
         function removeRemoteStream(peerId) {
@@ -655,6 +656,19 @@
                 peerConnections[peerId].close();
                 delete peerConnections[peerId];
             }
+            delete pendingCandidates[peerId];
+        }
+
+        async function flushPendingCandidates(peerId, pc) {
+            const list = pendingCandidates[peerId] || [];
+            pendingCandidates[peerId] = [];
+            for (const c of list) {
+                try {
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                } catch (err) {
+                    console.error("Erè ICE an reta:", err);
+                }
+            }
         }
 
         async function createPeerConnection(peerId, isInitiator) {
@@ -662,9 +676,11 @@
 
             const pc = new RTCPeerConnection(rtcConfig);
             peerConnections[peerId] = pc;
+            pendingCandidates[peerId] = pendingCandidates[peerId] || [];
 
-            if (localStream) {
-                localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+            const stream = localStream || await startLocalMedia();
+            if (stream) {
+                stream.getTracks().forEach((track) => pc.addTrack(track, stream));
             }
 
             pc.ontrack = (event) => {
@@ -701,15 +717,14 @@
         }
 
         function connectToAllPeers(playersList) {
+            if (!socket.id) return;
             const activeIds = new Set(playersList.map(p => p.id).filter(Boolean));
-            // Netwaye videyo moun ki pati yo
             Object.keys(peerConnections).forEach(id => {
                 if (!activeIds.has(id)) removeRemoteStream(id);
             });
 
             playersList.forEach(p => {
                 if (p.id && p.id !== socket.id && !peerConnections[p.id]) {
-                    // Evite 2 jwè rele youn lòt an menm tan: sa ki gen pi gwo ID a kòmanse
                     const shouldInitiate = socket.id > p.id;
                     createPeerConnection(p.id, shouldInitiate);
                 }
@@ -722,6 +737,7 @@
                 const pc = await createPeerConnection(from, false);
                 if (signal.type === "offer") {
                     await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+                    await flushPendingCandidates(from, pc);
                     const answer = await pc.createAnswer();
                     await pc.setLocalDescription(answer);
                     socket.emit("webrtc_signal", {
@@ -730,8 +746,14 @@
                     });
                 } else if (signal.type === "answer") {
                     await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+                    await flushPendingCandidates(from, pc);
                 } else if (signal.type === "candidate" && signal.candidate) {
-                    await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+                    if (pc.remoteDescription && pc.remoteDescription.type) {
+                        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+                    } else {
+                        pendingCandidates[from] = pendingCandidates[from] || [];
+                        pendingCandidates[from].push(signal.candidate);
+                    }
                 }
             } catch (err) {
                 console.error("Erè siyal WebRTC:", err);
