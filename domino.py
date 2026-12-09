@@ -5,14 +5,19 @@ Created on Sun Nov 29 17:59:22 2026
 @author: Jhon Wadner Kerson Phanord
 """
 
+import json
 import os
 import random
-from flask import Flask, render_template, request
+import urllib.request
+from flask import Flask, jsonify, render_template, request
 from flask_socketio import SocketIO, emit
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'domino_sekre_2026')
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode=None)
+
+METERED_DOMAIN = os.environ.get('METERED_DOMAIN', 'kersondomino.metered.live')
+METERED_SECRET_KEY = os.environ.get('METERED_SECRET_KEY', '')
 
 players = []      # Maksimòm 4 jwè (0 & 2 = Ekip A | 1 & 3 = Ekip B)
 spectators = []   # Espektatè yo
@@ -177,12 +182,62 @@ def index():
     return render_template('index.html')
 
 
+@app.route('/turn-config')
+def turn_config():
+    ice_servers = [
+        {"urls": "stun:stun.l.google.com:19302"},
+        {"urls": "stun:stun1.l.google.com:19302"}
+    ]
+    if METERED_DOMAIN and METERED_SECRET_KEY:
+        try:
+            url = f"https://{METERED_DOMAIN}/api/v1/turn/credential?secretKey={METERED_SECRET_KEY}"
+            req = urllib.request.Request(
+                url,
+                data=json.dumps({"expiryInSeconds": 3600}).encode('utf-8'),
+                headers={"Content-Type": "application/json"},
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                cred = json.loads(resp.read().decode('utf-8'))
+                username = cred.get("username")
+                password = cred.get("password")
+                if username and password:
+                    ice_servers.extend([
+                        {
+                            "urls": "stun:stun.relay.metered.ca:80"
+                        },
+                        {
+                            "urls": "turn:global.relay.metered.ca:80",
+                            "username": username,
+                            "credential": password
+                        },
+                        {
+                            "urls": "turn:global.relay.metered.ca:80?transport=tcp",
+                            "username": username,
+                            "credential": password
+                        },
+                        {
+                            "urls": "turn:global.relay.metered.ca:443",
+                            "username": username,
+                            "credential": password
+                        },
+                        {
+                            "urls": "turns:global.relay.metered.ca:443?transport=tcp",
+                            "username": username,
+                            "credential": password
+                        }
+                    ])
+        except Exception as e:
+            print("Erè rekiperasyon Metered TURN:", e)
+
+    return jsonify({"iceServers": ice_servers})
+
+
 @socketio.on('join')
 def handle_join(player_name):
     clean_name = (player_name or 'Envite').strip()[:15]
     sid = request.sid
 
-    # Evite doublon si menm sid la re-voye join
     for p in players:
         if p['id'] == sid:
             p['name'] = clean_name
