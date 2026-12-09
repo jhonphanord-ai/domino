@@ -556,12 +556,54 @@
         });
 
         // ================= SISTÈM APÈL VIDEYO (WEBRTC) =================
-        const rtcConfig = {
+        const METERED_DOMAIN = "kersondomino.metered.live";
+        // Mete yon API Key kliyan Metered isit la si w genyen youn (PA mete SECRET KEY a isit la)
+        const METERED_CLIENT_API_KEY = "";
+
+        let rtcConfig = {
             iceServers: [
                 { urls: "stun:stun.l.google.com:19302" },
                 { urls: "stun:stun1.l.google.com:19302" }
             ]
         };
+        let turnLoaded = false;
+
+        async function loadTurnServers() {
+            if (turnLoaded) return rtcConfig;
+            try {
+                // 1) Si ou mete yon route /turn-config sou sèvè Flask ou a
+                const serverRes = await fetch("/turn-config").catch(() => null);
+                if (serverRes && serverRes.ok) {
+                    const data = await serverRes.json();
+                    if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+                        rtcConfig = { iceServers: data.iceServers };
+                        turnLoaded = true;
+                        return rtcConfig;
+                    }
+                }
+
+                // 2) Oswa si ou gen yon API Key kliyan Metered (pa Secret Key)
+                if (METERED_CLIENT_API_KEY) {
+                    const url = `https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${encodeURIComponent(METERED_CLIENT_API_KEY)}`;
+                    const meteredRes = await fetch(url);
+                    if (meteredRes.ok) {
+                        const turnServers = await meteredRes.json();
+                        if (Array.isArray(turnServers) && turnServers.length > 0) {
+                            rtcConfig = {
+                                iceServers: [
+                                    { urls: "stun:stun.l.google.com:19302" },
+                                    ...turnServers
+                                ]
+                            };
+                            turnLoaded = true;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.warn("Pa t kapab chaje sèvè TURN, itilizasyon STUN sèlman:", err);
+            }
+            return rtcConfig;
+        }
 
         let localStream = null;
         let camOn = true;
@@ -570,6 +612,7 @@
         const pendingCandidates = {};
 
         async function startLocalMedia() {
+            await loadTurnServers();
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 alert("Navigatè a pa sipòte kamera oswa sit la pa louvri an HTTPS.");
                 return null;
@@ -674,6 +717,7 @@
         async function createPeerConnection(peerId, isInitiator) {
             if (peerConnections[peerId]) return peerConnections[peerId];
 
+            await loadTurnServers();
             const pc = new RTCPeerConnection(rtcConfig);
             peerConnections[peerId] = pc;
             pendingCandidates[peerId] = pendingCandidates[peerId] || [];
@@ -698,8 +742,9 @@
                 }
             };
 
-            pc.onconnectionstatechange = () => {
-                if (pc.connectionState === "disconnected" || pc.connectionState === "failed" || pc.connectionState === "closed") {
+            pc.oniceconnectionstatechange = () => {
+                console.log("ICE state ak", peerId, ":", pc.iceConnectionState);
+                if (pc.iceConnectionState === "failed" || pc.iceConnectionState === "closed") {
                     removeRemoteStream(peerId);
                 }
             };
