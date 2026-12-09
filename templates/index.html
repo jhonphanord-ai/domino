@@ -7,64 +7,14 @@
     <style>
         * { box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #143d30; color: white; margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; }
-        .container { width: 100%; max-width: 1150px; display: grid; grid-template-columns: 2.3fr 1fr; gap: 15px; }
+        .container { width: 100%; max-width: 1100px; display: grid; grid-template-columns: 2.3fr 1fr; gap: 15px; }
         @media (max-width: 820px) { .container { grid-template-columns: 1fr; } }
-
+        
         .card { background: rgba(0, 0, 0, 0.35); padding: 15px; border-radius: 10px; }
         .scoreboard { display: flex; justify-content: space-around; font-size: 18px; font-weight: bold; background: #0d2920; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
         .teamA { color: #4fc3f7; }
         .teamB { color: #ffb74d; }
-
-        /* Zòn Videyo Jwè yo */
-        .video-section {
-            background: rgba(0, 0, 0, 0.28);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 8px;
-            padding: 10px;
-            margin-bottom: 12px;
-        }
-        .video-controls {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        .video-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            gap: 8px;
-        }
-        .video-box {
-            position: relative;
-            background: #0a1f18;
-            border: 2px solid #2e7d32;
-            border-radius: 8px;
-            overflow: hidden;
-            aspect-ratio: 4 / 3;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .video-box.self { border-color: #4fc3f7; }
-        .video-box video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .video-box.self video { transform: scaleX(-1); }
-        .video-label {
-            position: absolute;
-            bottom: 5px;
-            left: 6px;
-            background: rgba(0, 0, 0, 0.65);
-            padding: 2px 7px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
+        
         /* Tab jwèt la ak oto-zoom */
         .board-wrapper {
             position: relative;
@@ -110,16 +60,23 @@
         }
 
         /* Domino ki poze sou tab la */
-        .board-tile { position: absolute; cursor: default; }
+        .board-tile {
+            position: absolute;
+            cursor: default;
+        }
         .board-tile.h-normal { flex-direction: row; }
         .board-tile.h-normal .half:first-child { border-right: 2px solid #222; }
+        
         .board-tile.h-reverse { flex-direction: row-reverse; }
         .board-tile.h-reverse .half:first-child { border-left: 2px solid #222; }
+
         .board-tile.v-normal { flex-direction: column; }
         .board-tile.v-normal .half:first-child { border-bottom: 2px solid #222; }
+
         .board-tile.v-reverse { flex-direction: column-reverse; }
         .board-tile.v-reverse .half:first-child { border-top: 2px solid #222; }
 
+        /* Makè klè ki montre 2 pwent ki lib pou jwe yo */
         .open-end {
             box-shadow: 0 0 12px 3px #ffeb3b, inset 0 0 6px rgba(255, 235, 59, 0.6);
             border-color: #ffeb3b;
@@ -149,17 +106,14 @@
         .active-turn { border: 2px solid #ffeb3b; background: rgba(255, 235, 59, 0.2); font-weight: bold; }
 
         /* Chat */
-        .chat-box { display: flex; flex-direction: column; height: 640px; }
+        .chat-box { display: flex; flex-direction: column; height: 500px; }
         .messages { flex: 1; overflow-y: auto; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 14px; }
         .msg { margin-bottom: 6px; word-wrap: break-word; }
         .msg-sys { color: #aed581; font-style: italic; }
         .chat-input { display: flex; gap: 5px; }
         input { padding: 10px; border-radius: 5px; border: none; flex: 1; font-size: 14px; }
-        button { padding: 9px 14px; font-size: 14px; cursor: pointer; border-radius: 5px; border: none; background: #ff9800; color: white; font-weight: bold; }
+        button { padding: 10px 15px; font-size: 14px; cursor: pointer; border-radius: 5px; border: none; background: #ff9800; color: white; font-weight: bold; }
         button:hover { opacity: 0.9; }
-        .btn-green { background: #2e7d32; }
-        .btn-red { background: #c62828; }
-        .btn-blue { background: #0277bd; }
     </style>
 </head>
 <body>
@@ -167,7 +121,7 @@
     <div id="loginScreen" class="card" style="text-align: center; max-width: 400px; margin-top: 50px;">
         <h2>Domino 2 kont 2 (200 Pwen)</h2>
         <p>4 premye moun yo jwe, rès yo ap gade.</p>
-        <input type="text" id="username" placeholder="Ekri non ou..." style="width: 100%; margin-bottom: 10px;" onkeypress="if(event.key==='Enter') joinGame()">
+        <input type="text" id="username" placeholder="Ekri non ou..." style="width: 100%; margin-bottom: 10px;">
         <button onclick="joinGame()" style="width: 100%;">Antre nan Sal la</button>
     </div>
 
@@ -177,22 +131,6 @@
                 <span class="teamA">Ekip A: <span id="scoreA">0</span> / 200</span>
                 <span class="teamB">Ekip B: <span id="scoreB">0</span> / 200</span>
             </div>
-
-            <!-- Kòmanse Zòn Apèl Videyo -->
-            <div class="video-section">
-                <div class="video-controls">
-                    <button id="btnStartCall" class="btn-green" onclick="enableVideoCall()">📹 Louvri Kamera & Mikwo</button>
-                    <button id="btnToggleCam" class="btn-blue" onclick="toggleCamera()" style="display:none;">🎥 Kamera: ON</button>
-                    <button id="btnToggleMic" class="btn-blue" onclick="toggleMic()" style="display:none;">🎤 Mikwo: ON</button>
-                </div>
-                <div class="video-grid" id="videoGrid">
-                    <div class="video-box self" id="selfVideoBox" style="display:none;">
-                        <video id="self-video" autoplay muted playsinline></video>
-                        <span class="video-label">Ou menm</span>
-                    </div>
-                </div>
-            </div>
-            <!-- Fen Zòn Apèl Videyo -->
 
             <div id="statusBar" style="text-align: center; margin-bottom: 8px; font-size: 16px;">Ap tann jwè yo...</div>
             <div class="players-bar" id="playersList"></div>
@@ -205,7 +143,7 @@
                 <div style="margin-bottom: 5px;">Domino ou yo (<span id="myTeamLabel"></span>):</div>
                 <div class="hand" id="myHand"></div>
                 <br>
-                <button onclick="passTurn()" class="btn-red">Pase (Mwen bloke)</button>
+                <button onclick="passTurn()" style="background: #e53935;">Pase (Mwen bloke)</button>
             </div>
         </div>
 
@@ -259,6 +197,7 @@
             return el;
         }
 
+        // Verifye si de rektang (pyès domino) frape youn ak lòt
         function overlaps(box, placedList) {
             const margin = 4;
             for (const p of placedList) {
@@ -275,6 +214,7 @@
             return false;
         }
 
+        // Kalkile pozisyon pwochen pyès la nan yon direksyon (R=adwat, L=agòch, D=anba, U=anlè)
         function computeStep(anchor, tile, dir, isLeftBranch) {
             const LONG = 68;
             const SHORT = 34;
@@ -296,4 +236,261 @@
                 y = anchor.y + (anchor.h - h) / 2;
                 orient = isD ? 'v-normal' : (isLeftBranch ? 'h-normal' : 'h-reverse');
                 isHoriz = !isD;
-            } else if (
+            } else if (dir === 'D') {
+                w = isD ? LONG : SHORT;
+                h = isD ? SHORT : LONG;
+                x = anchor.x + (anchor.w - w) / 2;
+                y = anchor.y + anchor.h + GAP;
+                orient = isD ? 'h-normal' : (isLeftBranch ? 'v-reverse' : 'v-normal');
+                isHoriz = isD;
+            } else { // 'U'
+                w = isD ? LONG : SHORT;
+                h = isD ? SHORT : LONG;
+                x = anchor.x + (anchor.w - w) / 2;
+                y = anchor.y - h - GAP;
+                orient = isD ? 'h-normal' : (isLeftBranch ? 'v-normal' : 'v-reverse');
+                isHoriz = isD;
+            }
+            return { tile, x, y, w, h, orient, isHorizontal: isHoriz };
+        }
+
+        // Motè ki kreye fòm jewometrik varye (L, eskalye, zig-zag, espiral) san pyès yo pa janm pile
+        function renderGeometricBoard(board) {
+            const canvas = document.getElementById('board');
+            const wrapper = document.getElementById('boardWrapper');
+            canvas.innerHTML = '';
+            if (!board || board.length === 0) return;
+
+            const LONG = 68;
+            const SHORT = 34;
+            const W = wrapper.clientWidth || 650;
+            const H = wrapper.clientHeight || 350;
+
+            let centerIdx = board.findIndex(t => t[0] === t[1]);
+            if (centerIdx === -1) centerIdx = Math.floor(board.length / 2);
+
+            const placed = new Array(board.length);
+            const cTile = board[centerIdx];
+            const cIsDouble = cTile[0] === cTile[1];
+            const cW = cIsDouble ? SHORT : LONG;
+            const cH = cIsDouble ? LONG : SHORT;
+
+            placed[centerIdx] = {
+                tile: cTile,
+                x: 0,
+                y: 0,
+                w: cW,
+                h: cH,
+                orient: cIsDouble ? 'v-normal' : 'h-normal',
+                isHorizontal: !cIsDouble
+            };
+
+            // Chwazi yon modèl jewometrik determinis selon pyès santral la (pou tout jwè wè menm fòm nan)
+            const seed = (cTile[0] * 7 + cTile[1] * 3 + board.length % 2) % 4;
+            const TURN_ORDER = {
+                'R': ['D', 'U'],
+                'D': ['L', 'R'],
+                'L': ['U', 'D'],
+                'U': ['R', 'L']
+            };
+
+            // Branch Adwat (endèks > centerIdx)
+            let dirR = 'R';
+            let stepsR = 0;
+            for (let i = centerIdx + 1; i < board.length; i++) {
+                const prev = placed[i - 1];
+                const t = board[i];
+                const isD = t[0] === t[1];
+
+                // Fè yon viraj natirèl (koud L, eskalye, oswa zig-zag) apre 3 a 4 pyès oswa sou yon doub
+                const limitR = (seed === 1) ? 2 : (seed === 2 ? 4 : 3);
+                let candidates = [dirR, ...TURN_ORDER[dirR]];
+                if (stepsR >= limitR || (isD && stepsR >= 2 && seed !== 0)) {
+                    const turns = TURN_ORDER[dirR];
+                    const preferredTurn = (seed === 2 && i % 2 === 0) ? turns[1] : turns[0];
+                    candidates = [preferredTurn, dirR, turns[0], turns[1]];
+                }
+
+                let chosen = null;
+                let chosenDir = dirR;
+                for (const d of candidates) {
+                    const box = computeStep(prev, t, d, false);
+                    if (!overlaps(box, placed)) {
+                        chosen = box;
+                        chosenDir = d;
+                        break;
+                    }
+                }
+                if (!chosen) chosen = computeStep(prev, t, dirR, false);
+
+                stepsR = (chosenDir === dirR) ? stepsR + 1 : 1;
+                dirR = chosenDir;
+                placed[i] = chosen;
+            }
+
+            // Branch Agòch (endèks < centerIdx)
+            let dirL = 'L';
+            let stepsL = 0;
+            for (let i = centerIdx - 1; i >= 0; i--) {
+                const next = placed[i + 1];
+                const t = board[i];
+                const isD = t[0] === t[1];
+
+                const limitL = (seed === 3) ? 2 : (seed === 1 ? 4 : 3);
+                let candidates = [dirL, ...TURN_ORDER[dirL]];
+                if (stepsL >= limitL || (isD && stepsL >= 2 && seed !== 2)) {
+                    const turns = TURN_ORDER[dirL];
+                    const preferredTurn = (seed === 3 && i % 2 === 1) ? turns[1] : turns[0];
+                    candidates = [preferredTurn, dirL, turns[0], turns[1]];
+                }
+
+                let chosen = null;
+                let chosenDir = dirL;
+                for (const d of candidates) {
+                    const box = computeStep(next, t, d, true);
+                    if (!overlaps(box, placed)) {
+                        chosen = box;
+                        chosenDir = d;
+                        break;
+                    }
+                }
+                if (!chosen) chosen = computeStep(next, t, dirL, true);
+
+                stepsL = (chosenDir === dirL) ? stepsL + 1 : 1;
+                dirL = chosenDir;
+                placed[i] = chosen;
+            }
+
+            // Kalkile limit tout fòm jewometrik la
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            placed.forEach(p => {
+                if (p.x < minX) minX = p.x;
+                if (p.x + p.w > maxX) maxX = p.x + p.w;
+                if (p.y < minY) minY = p.y;
+                if (p.y + p.h > maxY) maxY = p.y + p.h;
+            });
+
+            placed.forEach((p, idx) => {
+                const el = document.createElement('div');
+                const isEnd = (idx === 0 || idx === placed.length - 1);
+                el.className = `domino board-tile ${p.orient} ${isEnd ? 'open-end' : ''}`;
+                el.style.left = `${p.x}px`;
+                el.style.top = `${p.y}px`;
+                el.style.width = `${p.w}px`;
+                el.style.height = `${p.h}px`;
+
+                el.appendChild(createHalfHTML(p.tile[0], p.isHorizontal));
+                el.appendChild(createHalfHTML(p.tile[1], p.isHorizontal));
+                canvas.appendChild(el);
+            });
+
+            // Oto-Zoom ak Santre otomatikman
+            const chainW = maxX - minX;
+            const chainH = maxY - minY;
+            const pad = 32;
+            const scaleX = (W - pad) / chainW;
+            const scaleY = (H - pad) / chainH;
+            const scale = Math.min(1, scaleX, scaleY);
+
+            const chainCenterX = minX + chainW / 2;
+            const chainCenterY = minY + chainH / 2;
+            const offsetX = (W / 2) - chainCenterX * scale;
+            const offsetY = (H / 2) - chainCenterY * scale;
+
+            canvas.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+        }
+
+        function joinGame() {
+            const name = document.getElementById('username').value;
+            socket.emit('join', name);
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'grid';
+            if (currentState) renderGeometricBoard(currentState.board);
+        }
+
+        socket.on('gameState', (state) => {
+            currentState = state;
+            document.getElementById('scoreA').innerText = state.scores.teamA;
+            document.getElementById('scoreB').innerText = state.scores.teamB;
+            document.getElementById('specCount').innerText = state.spectatorCount;
+
+            document.getElementById('statusBar').innerHTML = state.gameStarted 
+                ? `Tou pa: <strong style="color:#ffeb3b;">${state.currentTurn}</strong> | Pwent lib: <strong>${state.leftEnd ?? '-'}</strong> ak <strong>${state.rightEnd ?? '-'}</strong>`
+                : `Ap tann 4 jwè (${state.playersInfo.length}/4)...`;
+
+            document.getElementById('playersList').innerHTML = state.playersInfo.map(p => `
+                <div class="player-tag ${p.isTurn ? 'active-turn' : ''}">
+                    <span class="team${p.team}">[Ekip ${p.team}]</span> ${p.name} (${p.count})
+                </div>
+            `).join('');
+
+            renderGeometricBoard(state.board);
+
+            if (state.role === 'player') {
+                document.getElementById('playerControls').style.display = 'block';
+                document.getElementById('myTeamLabel').innerText = `Ekip ${state.myTeam}`;
+                const handDiv = document.getElementById('myHand');
+                handDiv.innerHTML = '';
+                state.myHand.forEach((tile, index) => {
+                    const el = createHandTile(tile);
+                    el.onclick = () => playTile(index, tile);
+                    handDiv.appendChild(el);
+                });
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (currentState) renderGeometricBoard(currentState.board);
+        });
+
+        function playTile(index, tile) {
+            if (!currentState.gameStarted) return;
+            if (currentState.board.length === 0) {
+                socket.emit('playTile', { tileIndex: index, side: 'left' });
+                return;
+            }
+
+            const canLeft = tile[0] === currentState.leftEnd || tile[1] === currentState.leftEnd;
+            const canRight = tile[0] === currentState.rightEnd || tile[1] === currentState.rightEnd;
+
+            if (canLeft && canRight && currentState.leftEnd !== currentState.rightEnd) {
+                const side = prompt(`Domino sa a ka ale nan tou de bout yo!\nEkri 'g' pou ${currentState.leftEnd} (AGÒCH) oswa 'd' pou ${currentState.rightEnd} (ADWAT):`, "d");
+                if (side === 'g' || side === 'd') {
+                    socket.emit('playTile', { tileIndex: index, side: side === 'g' ? 'left' : 'right' });
+                }
+            } else if (canLeft) {
+                socket.emit('playTile', { tileIndex: index, side: 'left' });
+            } else if (canRight) {
+                socket.emit('playTile', { tileIndex: index, side: 'right' });
+            } else {
+                alert("Domino sa a pa ka jwe sou tab la!");
+            }
+        }
+
+        function passTurn() {
+            socket.emit('passTurn');
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chatInput');
+            if (input.value.trim()) {
+                socket.emit('sendChat', input.value);
+                input.value = '';
+            }
+        }
+
+        socket.on('chatMessage', (data) => {
+            const msgDiv = document.getElementById('messages');
+            const el = document.createElement('div');
+            el.className = data.isSystem ? 'msg msg-sys' : 'msg';
+            el.innerHTML = data.isSystem ? data.text : `<strong>${data.sender}:</strong> ${data.text}`;
+            msgDiv.appendChild(el);
+            msgDiv.scrollTop = msgDiv.scrollHeight;
+        });
+
+        socket.on('gameOver', (msg) => {
+            alert(msg);
+        });
+    </script>
+</body>
+</html>
