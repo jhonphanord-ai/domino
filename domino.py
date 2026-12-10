@@ -19,8 +19,12 @@ socketio = SocketIO(app, cors_allowed_origins="*", async_mode=None)
 METERED_DOMAIN = os.environ.get('METERED_DOMAIN', 'kersondomino.metered.live')
 METERED_SECRET_KEY = os.environ.get('METERED_SECRET_KEY', '')
 
-players = []      # Maksimòm 4 jwè (0 & 2 = Ekip A | 1 & 3 = Ekip B)
-spectators = []   # Espektatè yo
+MIN_PLAYERS = 2
+MAX_PLAYERS = 4
+
+players = []      # 2 a 4 jwè aktif nan pati a
+wait_queue = []   # Lis atant: moun ki vle jwe pandan yon pati ap dewoule
+spectators = []   # Espektatè yo (asiste)
 board = []        # Chak eleman: {'tile': [a, b], 'orientation': 'h' | 'v'}
 left_end = None
 right_end = None
@@ -41,10 +45,41 @@ def count_hand_points(hand):
     return sum(tile[0] + tile[1] for tile in hand)
 
 
+def promote_from_queue():
+    """Mete jwè ki nan lis atant lan anndan pati a lè gen plas epi jwèt la pa ap dewoule."""
+    global players, wait_queue
+    if game_started:
+        return
+
+    while len(players) < MAX_PLAYERS and wait_queue:
+        next_waiting = wait_queue.pop(0)
+        if not any(p['id'] == next_waiting['id'] for p in players):
+            players.append({
+                'id': next_waiting['id'],
+                'name': next_waiting['name'],
+                'hand': []
+            })
+            socketio.emit(
+                'chatMessage',
+                {
+                    'sender': 'SÈVÈ',
+                    'text': f"{next_waiting['name']} sot nan lis atant lan epi antre kòm jwè.",
+                    'isSystem': True
+                }
+            )
+
+
 def start_round(starter_index=None):
     global board, left_end, right_end, turn_index, game_started, consecutive_passes
-    if len(players) < 4:
+
+    promote_from_queue()
+
+    if len(players) < MIN_PLAYERS:
         game_started = False
+        board = []
+        left_end = None
+        right_end = None
+        turn_index = 0
         broadcast_state()
         return
 
@@ -71,12 +106,16 @@ def end_round(winner_index=None):
     global game_started, scores
     game_started = False
 
-    if len(players) < 4:
+    if len(players) < MIN_PLAYERS:
         broadcast_state()
         return
 
-    team_a_pts = count_hand_points(players[0]['hand']) + count_hand_points(players[2]['hand'])
-    team_b_pts = count_hand_points(players[1]['hand']) + count_hand_points(players[3]['hand'])
+    team_a_pts = sum(
+        count_hand_points(p['hand']) for idx, p in enumerate(players) if idx % 2 == 0
+    )
+    team_b_pts = sum(
+        count_hand_points(p['hand']) for idx, p in enumerate(players) if idx % 2 == 1
+    )
     next_starter = 0
 
     if winner_index is not None:
@@ -96,28 +135,31 @@ def end_round(winner_index=None):
         elif team_b_pts < team_a_pts:
             scores['teamB'] += team_a_pts
             msg = f"Jwèt la fèmen! Ekip B ({team_b_pts}) bat Ekip A ({team_a_pts}) epi pran {team_a_pts} pwen."
-            next_starter = 1
+            next_starter = 1 if len(players) > 1 else 0
         else:
             msg = f"Jwèt la fèmen ak egalite ({team_a_pts} pwen)! Pèsonn pa pran pwen."
 
     socketio.emit('chatMessage', {'sender': 'SÈVÈ', 'text': msg, 'isSystem': True})
 
     if scores['teamA'] >= WINNING_SCORE or scores['teamB'] >= WINNING_SCORE:
-        champ = (
-            f"Ekip A ({players[0]['name']} & {players[2]['name']})"
-            if scores['teamA'] >= WINNING_SCORE
-            else f"Ekip B ({players[1]['name']} & {players[3]['name']})"
-        )
+        champ = "Ekip A" if scores['teamA'] >= WINNING_SCORE else "Ekip B"
         socketio.emit('gameOver', f"🏆 {champ} GENYEN PATI A!")
         scores = {'teamA': 0, 'teamB': 0}
+        broadcast_state()
         socketio.sleep(4)
-        if len(players) == 4:
+        if len(players) + len(wait_queue) >= MIN_PLAYERS:
             start_round(0)
+        else:
+            promote_from_queue()
+            broadcast_state()
     else:
         broadcast_state()
         socketio.sleep(4)
-        if len(players) == 4:
+        if len(players) + len(wait_queue) >= MIN_PLAYERS:
             start_round(next_starter)
+        else:
+            promote_from_queue()
+            broadcast_state()
 
 
 def broadcast_state():
@@ -126,8 +168,12 @@ def broadcast_state():
         'leftEnd': left_end,
         'rightEnd': right_end,
         'gameStarted': game_started,
+        'playerCount': len(players),
+        'minPlayers': MIN_PLAYERS,
+        'maxPlayers': MAX_PLAYERS,
+        'canStart': (not game_started) and (MIN_PLAYERS <= len(players) <= MAX_PLAYERS),
         'scores': scores,
-        'currentTurn': players[turn_index]['name'] if players and turn_index < len(players) else None,
+        'currentTurn': players[turn_index]['name'] if players and game_started and turn_index < len(players) else None,
         'playersInfo': [
             {
                 'id': p['id'],
@@ -138,6 +184,14 @@ def broadcast_state():
             }
             for idx, p in enumerate(players)
         ],
+        'queueInfo': [
+            {
+                'id': w['id'],
+                'name': w['name'],
+                'position': idx + 1
+            }
+            for idx, w in enumerate(wait_queue)
+        ],
         'spectatorCount': len(spectators)
     }
 
@@ -146,14 +200,26 @@ def broadcast_state():
             **public_state,
             'myHand': p['hand'],
             'role': 'player',
-            'myTeam': 'A' if idx % 2 == 0 else 'B'
+            'myTeam': 'A' if idx % 2 == 0 else 'B',
+            'queuePosition': None
         }, room=p['id'])
+
+    for idx, w in enumerate(wait_queue):
+        socketio.emit('gameState', {
+            **public_state,
+            'myHand': [],
+            'role': 'queued',
+            'myTeam': None,
+            'queuePosition': idx + 1
+        }, room=w['id'])
 
     for s in spectators:
         socketio.emit('gameState', {
             **public_state,
             'myHand': [],
-            'role': 'spectator'
+            'role': 'spectator',
+            'myTeam': None,
+            'queuePosition': None
         }, room=s['id'])
 
 
@@ -203,9 +269,7 @@ def turn_config():
                 password = cred.get("password")
                 if username and password:
                     ice_servers.extend([
-                        {
-                            "urls": "stun:stun.relay.metered.ca:80"
-                        },
+                        {"urls": "stun:stun.relay.metered.ca:80"},
                         {
                             "urls": "turn:global.relay.metered.ca:80",
                             "username": username,
@@ -233,41 +297,132 @@ def turn_config():
     return jsonify({"iceServers": ice_servers})
 
 
-@socketio.on('join')
-def handle_join(player_name):
-    clean_name = (player_name or 'Envite').strip()[:15]
-    sid = request.sid
-
+def get_name_by_sid(sid):
     for p in players:
         if p['id'] == sid:
-            p['name'] = clean_name
-            broadcast_state()
-            return
-
+            return p['name']
+    for w in wait_queue:
+        if w['id'] == sid:
+            return w['name']
     for s in spectators:
         if s['id'] == sid:
-            s['name'] = clean_name
-            broadcast_state()
-            return
+            return s['name']
+    return None
 
-    if len(players) < 4 and not game_started:
+
+def remove_sid_everywhere(sid):
+    global players, wait_queue, spectators
+    removed_player = None
+    for i, p in enumerate(players):
+        if p['id'] == sid:
+            removed_player = players.pop(i)
+            break
+    wait_queue = [w for w in wait_queue if w['id'] != sid]
+    spectators = [s for s in spectators if s['id'] != sid]
+    return removed_player
+
+
+def place_user_in_mode(sid, clean_name, mode):
+    global game_started, turn_index
+
+    was_active_player = any(p['id'] == sid for p in players)
+    remove_sid_everywhere(sid)
+
+    if was_active_player and game_started:
+        game_started = False
+        turn_index = 0
+        socketio.emit(
+            'chatMessage',
+            {'sender': 'SÈVÈ', 'text': f"{clean_name} kite tab la. Pati a sispann.", 'isSystem': True}
+        )
+
+    if mode == 'spectate':
+        spectators.append({'id': sid, 'name': clean_name})
+        socketio.emit(
+            'chatMessage',
+            {'sender': 'SÈVÈ', 'text': f"{clean_name} ap asiste (gade) jwèt la.", 'isSystem': True}
+        )
+        promote_from_queue()
+        broadcast_state()
+        return
+
+    # Mòd 'play': si pati a poko kòmanse epi gen mwens pase 4 jwè, li antre dirèkteman
+    if not game_started and len(players) < MAX_PLAYERS:
         players.append({'id': sid, 'name': clean_name, 'hand': []})
         team = 'A' if (len(players) - 1) % 2 == 0 else 'B'
         socketio.emit(
             'chatMessage',
-            {'sender': 'SÈVÈ', 'text': f"{clean_name} antre nan Ekip {team}.", 'isSystem': True}
+            {'sender': 'SÈVÈ', 'text': f"{clean_name} antre kòm jwè (Ekip {team}).", 'isSystem': True}
         )
-        if len(players) == 4:
+        if len(players) == MAX_PLAYERS:
             start_round()
         else:
             broadcast_state()
     else:
-        spectators.append({'id': sid, 'name': clean_name})
+        wait_queue.append({'id': sid, 'name': clean_name})
+        pos = len(wait_queue)
+        emit(
+            'errorMsg',
+            {
+                'message': f"Yon pati deja ap dewoule oswa tab la plen. Ou nan lis atant lan (#{pos}) pou pwochen pati a."
+            },
+            room=sid
+        )
         socketio.emit(
             'chatMessage',
-            {'sender': 'SÈVÈ', 'text': f"{clean_name} antre kòm espektatè.", 'isSystem': True}
+            {
+                'sender': 'SÈVÈ',
+                'text': f"{clean_name} mete tèt li nan lis atant lan (#{pos}).",
+                'isSystem': True
+            }
         )
         broadcast_state()
+
+
+@socketio.on('join')
+def handle_join(data):
+    sid = request.sid
+    if isinstance(data, dict):
+        raw_name = data.get('name', '')
+        mode = data.get('mode', 'play')
+    else:
+        raw_name = data or ''
+        mode = 'play'
+
+    clean_name = str(raw_name).strip()[:15] or 'Envite'
+    mode = 'spectate' if mode == 'spectate' else 'play'
+    place_user_in_mode(sid, clean_name, mode)
+
+
+@socketio.on('switch_role')
+def handle_switch_role(data):
+    """Pèmèt yon itilizatè ki deja konekte chanje ant Asiste <-> Jwe / Lis atant san rafrechi paj la."""
+    sid = request.sid
+    data = data or {}
+    target_mode = 'spectate' if data.get('mode') == 'spectate' else 'play'
+    existing_name = get_name_by_sid(sid) or str(data.get('name', '')).strip()[:15] or 'Envite'
+    place_user_in_mode(sid, existing_name, target_mode)
+
+
+@socketio.on('start_game')
+def handle_start_game():
+    """Pèmèt jwè yo kòmanse pati a avèk 2, 3 oswa 4 jwè."""
+    global game_started
+    if game_started:
+        return
+    if len(players) < MIN_PLAYERS:
+        emit('errorMsg', {'message': 'Fòk gen omwen 2 jwè pou kòmanse pati a.'}, room=request.sid)
+        return
+
+    socketio.emit(
+        'chatMessage',
+        {
+            'sender': 'SÈVÈ',
+            'text': f"Pati a kòmanse ak {len(players)} jwè!",
+            'isSystem': True
+        }
+    )
+    start_round()
 
 
 @socketio.on('play_tile')
@@ -275,7 +430,7 @@ def handle_play_tile(data):
     global board, left_end, right_end, turn_index, consecutive_passes
     sid = request.sid
 
-    if not game_started or len(players) < 4:
+    if not game_started or len(players) < MIN_PLAYERS:
         return
 
     player_idx = next((i for i, p in enumerate(players) if p['id'] == sid), None)
@@ -343,7 +498,7 @@ def handle_pass_turn():
     global turn_index, consecutive_passes
     sid = request.sid
 
-    if not game_started or len(players) < 4:
+    if not game_started or len(players) < MIN_PLAYERS:
         return
 
     player_idx = next((i for i, p in enumerate(players) if p['id'] == sid), None)
@@ -376,10 +531,7 @@ def handle_chat_message(data):
     if not text:
         return
 
-    sender = next((p['name'] for p in players if p['id'] == sid), None)
-    if sender is None:
-        sender = next((s['name'] for s in spectators if s['id'] == sid), 'Envite')
-
+    sender = get_name_by_sid(sid) or 'Envite'
     socketio.emit('chatMessage', {'sender': sender, 'text': text[:300], 'isSystem': False})
 
 
@@ -388,12 +540,7 @@ def handle_disconnect():
     global game_started, turn_index
     sid = request.sid
 
-    removed_player = None
-    for i, p in enumerate(players):
-        if p['id'] == sid:
-            removed_player = players.pop(i)
-            break
-
+    removed_player = remove_sid_everywhere(sid)
     if removed_player:
         game_started = False
         turn_index = 0
@@ -401,14 +548,11 @@ def handle_disconnect():
             'chatMessage',
             {'sender': 'SÈVÈ', 'text': f"{removed_player['name']} dekonekte. Pati a sispann.", 'isSystem': True}
         )
+        promote_from_queue()
         broadcast_state()
         return
 
-    for i, s in enumerate(spectators):
-        if s['id'] == sid:
-            spectators.pop(i)
-            broadcast_state()
-            break
+    broadcast_state()
 
 
 @socketio.on("webrtc_signal")
