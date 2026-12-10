@@ -15,6 +15,26 @@
         .teamA { color: #4fc3f7; }
         .teamB { color: #ffb74d; }
 
+        /* Chwa mòd antre */
+        .mode-group { display: flex; gap: 10px; margin-bottom: 12px; }
+        .mode-btn { flex: 1; background: rgba(255,255,255,0.12); border: 2px solid transparent; }
+        .mode-btn.active { border-color: #ffeb3b; background: rgba(255, 152, 0, 0.35); }
+
+        .queue-banner {
+            background: rgba(255, 193, 7, 0.16);
+            border: 1px solid #ffca28;
+            color: #ffe082;
+            padding: 8px 12px;
+            border-radius: 7px;
+            font-size: 13px;
+            margin-bottom: 10px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
         /* Zòn Videyo Jwè yo */
         .video-section {
             background: rgba(0, 0, 0, 0.28);
@@ -160,14 +180,57 @@
         .btn-green { background: #2e7d32; }
         .btn-red { background: #c62828; }
         .btn-blue { background: #0277bd; }
+
+        /* Bwat konfimasyon lè yon jwè vle kite tab la */
+        .confirm-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 15px;
+        }
+        .confirm-box {
+            background: #0d2920;
+            border: 2px solid #ffeb3b;
+            border-radius: 10px;
+            padding: 20px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+        }
+        .confirm-box h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #ffeb3b;
+        }
+        .confirm-box p {
+            margin: 0 0 18px 0;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+        .confirm-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
     </style>
 </head>
 <body>
 
-    <div id="loginScreen" class="card" style="text-align: center; max-width: 400px; margin-top: 50px;">
-        <h2>Domino 2 kont 2 (200 Pwen)</h2>
-        <p>4 premye moun yo jwe, rès yo ap gade.</p>
+    <div id="loginScreen" class="card" style="text-align: center; max-width: 420px; margin-top: 50px;">
+        <h2>Kerson Domino (2, 3 oswa 4 Jwè)</h2>
+        <p>Chwazi si w vle <strong>Jwe</strong> oswa <strong>Asiste</strong> pati a.</p>
         <input type="text" id="username" placeholder="Ekri non ou..." style="width: 100%; margin-bottom: 10px;" onkeypress="if(event.key==='Enter') joinGame()">
+
+        <div class="mode-group">
+            <button type="button" id="btnModePlay" class="mode-btn active" onclick="selectMode('play')">🎮 Jwe</button>
+            <button type="button" id="btnModeSpectate" class="mode-btn" onclick="selectMode('spectate')">👀 Asiste</button>
+        </div>
+
         <button onclick="joinGame()" style="width: 100%;">Antre nan Sal la</button>
     </div>
 
@@ -176,6 +239,11 @@
             <div class="scoreboard">
                 <span class="teamA">Ekip A: <span id="scoreA">0</span> / 200</span>
                 <span class="teamB">Ekip B: <span id="scoreB">0</span> / 200</span>
+            </div>
+
+            <div id="queueBanner" class="queue-banner">
+                <span id="queueBannerText"></span>
+                <button id="btnSwitchRole" class="btn-green" onclick="switchMyRole('play')" style="padding: 6px 10px; font-size: 12px;">🎮 Antre nan Jwèt / Lis Atant</button>
             </div>
 
             <!-- Kòmanse Zòn Apèl Videyo -->
@@ -195,6 +263,11 @@
             <!-- Fen Zòn Apèl Videyo -->
 
             <div id="statusBar" style="text-align: center; margin-bottom: 8px; font-size: 16px;">Ap tann jwè yo...</div>
+
+            <div style="text-align: center; margin-bottom: 10px;">
+                <button id="btnStartGame" class="btn-green" onclick="startGameNow()" style="display:none;">▶ Kòmanse Pati a</button>
+            </div>
+
             <div class="players-bar" id="playersList"></div>
 
             <div class="board-wrapper" id="boardWrapper">
@@ -206,11 +279,12 @@
                 <div class="hand" id="myHand"></div>
                 <br>
                 <button onclick="passTurn()" class="btn-red">Pase (Mwen bloke)</button>
+                <button onclick="switchMyRole('spectate')" class="btn-blue" style="margin-left: 6px;">👀 Kite Tab / Asiste</button>
             </div>
         </div>
 
         <div class="card chat-box">
-            <h3 style="margin-top: 0;">Chat an Dirèk (<span id="specCount">0</span> espektatè)</h3>
+            <h3 style="margin-top: 0;">Chat an Dirèk (<span id="specCount">0</span> asistan | Lis atant: <span id="queueCount">0</span>)</h3>
             <div class="messages" id="messages"></div>
             <div class="chat-input">
                 <input type="text" id="chatInput" placeholder="Ekri yon mesaj..." onkeypress="if(event.key==='Enter') sendChat()">
@@ -219,10 +293,50 @@
         </div>
     </div>
 
+    <div id="leaveConfirmModal" class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="leaveConfirmTitle">
+        <div class="confirm-box">
+            <h3 id="leaveConfirmTitle">Konfimasyon</h3>
+            <p>Èske w vle kite tab la vreman?</p>
+            <div class="confirm-actions">
+                <button type="button" class="btn-green" onclick="confirmLeaveTable(true)">Wi</button>
+                <button type="button" class="btn-red" onclick="confirmLeaveTable(false)">Non</button>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
     <script>
         const socket = io();
         let currentState = null;
+        let selectedMode = 'play';
+        let pendingLeaveMode = null;
+
+        function selectMode(mode) {
+            selectedMode = mode;
+            document.getElementById('btnModePlay').classList.toggle('active', mode === 'play');
+            document.getElementById('btnModeSpectate').classList.toggle('active', mode === 'spectate');
+        }
+
+        function switchMyRole(targetMode) {
+            if (targetMode === 'spectate' && currentState && currentState.role === 'player') {
+                pendingLeaveMode = targetMode;
+                document.getElementById('leaveConfirmModal').style.display = 'flex';
+                return;
+            }
+            const name = document.getElementById('username').value;
+            socket.emit('switch_role', { mode: targetMode, name: name });
+        }
+
+        function confirmLeaveTable(confirmed) {
+            const modeToApply = pendingLeaveMode;
+            pendingLeaveMode = null;
+            document.getElementById('leaveConfirmModal').style.display = 'none';
+
+            if (confirmed && modeToApply) {
+                const name = document.getElementById('username').value;
+                socket.emit('switch_role', { mode: modeToApply, name: name });
+            }
+        }
 
         const PIP_POSITIONS = {
             0: [],
@@ -457,10 +571,14 @@
 
         function joinGame() {
             const name = document.getElementById('username').value;
-            socket.emit('join', name);
+            socket.emit('join', { name: name, mode: selectedMode });
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('gameScreen').style.display = 'grid';
             if (currentState) renderGeometricBoard(currentState.board);
+        }
+
+        function startGameNow() {
+            socket.emit('start_game');
         }
 
         socket.on('gameState', (state) => {
@@ -468,10 +586,41 @@
             document.getElementById('scoreA').innerText = state.scores.teamA;
             document.getElementById('scoreB').innerText = state.scores.teamB;
             document.getElementById('specCount').innerText = state.spectatorCount;
+            document.getElementById('queueCount').innerText = (state.queueInfo || []).length;
+
+            const queueBanner = document.getElementById('queueBanner');
+            const queueBannerText = document.getElementById('queueBannerText');
+            const btnSwitchRole = document.getElementById('btnSwitchRole');
+
+            if (state.role === 'queued') {
+                queueBanner.style.display = 'flex';
+                queueBannerText.innerText = `⏳ Ou nan lis atant lan (pozisyon #${state.queuePosition}). W ap antre nan pwochen pati a.`;
+                btnSwitchRole.innerText = '👀 Pase Asiste';
+                btnSwitchRole.className = 'btn-blue';
+                btnSwitchRole.onclick = () => switchMyRole('spectate');
+            } else if (state.role === 'spectator') {
+                queueBanner.style.display = 'flex';
+                queueBannerText.innerText = `👀 W ap asiste pati a kòm espektatè.`;
+                btnSwitchRole.innerText = (!state.gameStarted && state.playerCount < state.maxPlayers)
+                    ? '🎮 Antre Jwe Kounye a'
+                    : '⏳ Antre nan Lis Atant';
+                btnSwitchRole.className = 'btn-green';
+                btnSwitchRole.onclick = () => switchMyRole('play');
+            } else {
+                queueBanner.style.display = 'none';
+            }
 
             document.getElementById('statusBar').innerHTML = state.gameStarted
-                ? `Tou pa: <strong style="color:#ffeb3b;">${state.currentTurn}</strong> | Pwent lib: <strong>${state.leftEnd ?? '-'}</strong> ak <strong>${state.rightEnd ?? '-'}</strong>`
-                : `Ap tann 4 jwè (${state.playersInfo.length}/4)...`;
+                ? `Pati ak <strong>${state.playerCount}</strong> jwè | Tou pa: <strong style="color:#ffeb3b;">${state.currentTurn}</strong> | Pwent lib: <strong>${state.leftEnd ?? '-'}</strong> ak <strong>${state.rightEnd ?? '-'}</strong>`
+                : `Jwè disponib: <strong>${state.playerCount}</strong> (2, 3 oswa 4 jwè ka jwe)...`;
+
+            const btnStart = document.getElementById('btnStartGame');
+            if (state.canStart && state.role === 'player') {
+                btnStart.style.display = 'inline-block';
+                btnStart.innerText = `▶ Kòmanse Pati a (${state.playerCount} jwè)`;
+            } else {
+                btnStart.style.display = 'none';
+            }
 
             document.getElementById('playersList').innerHTML = state.playersInfo.map(p => `
                 <div class="player-tag ${p.isTurn ? 'active-turn' : ''}">
@@ -491,6 +640,8 @@
                     el.onclick = () => playTile(index, tile);
                     handDiv.appendChild(el);
                 });
+            } else {
+                document.getElementById('playerControls').style.display = 'none';
             }
 
             if (localStream && state.playersInfo) {
@@ -573,7 +724,6 @@
                     if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
                         rtcConfig = { iceServers: data.iceServers };
                         turnLoaded = true;
-                        console.log("Sèvè ICE/TURN chaje:", rtcConfig.iceServers.length);
                     }
                 }
             } catch (err) {
@@ -782,5 +932,5 @@
             }
         });
     </script>
-</body>
+</body> kontakte nou sou Whatsapp: +5585992779932
 </html>
