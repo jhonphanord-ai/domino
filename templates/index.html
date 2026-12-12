@@ -15,6 +15,97 @@
         .teamA { color: #4fc3f7; }
         .teamB { color: #ffb74d; }
 
+        /* Ekran antre senp + bouton Sal Konpetisyon */
+        .login-card { text-align: center; max-width: 430px; width: 100%; margin-top: 40px; }
+        .competition-trigger-box {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .btn-competition {
+            width: 100%;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #111827;
+            border: 2px solid #fde047;
+            padding: 11px 14px;
+            font-size: 15px;
+            font-weight: 800;
+            border-radius: 7px;
+        }
+        .btn-competition:hover { opacity: 0.95; }
+
+        /* Modal Sal Konpetisyon */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 15px;
+        }
+        .modal-box {
+            background: #0d2920;
+            border: 2px solid #ffeb3b;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 420px;
+            width: 100%;
+            text-align: left;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .modal-header h3 {
+            margin: 0;
+            color: #ffeb3b;
+            font-size: 18px;
+        }
+        .btn-close-modal {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            padding: 5px 10px;
+            font-size: 13px;
+            border-radius: 5px;
+        }
+        .form-group { margin-bottom: 11px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #e0f2f1;
+        }
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 480px) { .form-row-2 { grid-template-columns: 1fr; gap: 0; } }
+
+        .form-error {
+            background: rgba(198, 40, 40, 0.28);
+            border: 1px solid #ef5350;
+            color: #ffcdd2;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .competition-badge {
+            font-size: 13px;
+            background: rgba(255, 235, 59, 0.15);
+            border: 1px solid rgba(255, 235, 59, 0.45);
+            color: #fff59d;
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: none;
+        }
+
         /* Chwa mòd antre */
         .mode-group { display: flex; gap: 10px; margin-bottom: 12px; }
         .mode-btn { flex: 1; background: rgba(255,255,255,0.12); border: 2px solid transparent; }
@@ -174,7 +265,9 @@
         .msg { margin-bottom: 6px; word-wrap: break-word; }
         .msg-sys { color: #aed581; font-style: italic; }
         .chat-input { display: flex; gap: 5px; }
-        input { padding: 10px; border-radius: 5px; border: none; flex: 1; font-size: 14px; }
+        input { padding: 10px; border-radius: 5px; border: none; font-size: 14px; color: #111; }
+        .login-card input, .modal-box input { width: 100%; }
+        .chat-input input { flex: 1; }
         button { padding: 9px 14px; font-size: 14px; cursor: pointer; border-radius: 5px; border: none; background: #ff9800; color: white; font-weight: bold; }
         button:hover { opacity: 0.9; }
         .btn-green { background: #2e7d32; }
@@ -189,7 +282,7 @@
             display: none;
             align-items: center;
             justify-content: center;
-            z-index: 999;
+            z-index: 1050;
             padding: 15px;
         }
         .confirm-box {
@@ -221,21 +314,74 @@
 </head>
 <body>
 
-    <div id="loginScreen" class="card" style="text-align: center; max-width: 420px; margin-top: 50px;">
-        <h2>Kerson Domino (2, 3 oswa 4 Jwè)</h2>
+    <!-- FÒMA SENP ANVAN AN (POU MOUN KI JIS VLE JWE) -->
+    <div id="loginScreen" class="card login-card">
+        <h2 style="margin-top: 0;">Kerson Domino (2, 3 oswa 4 Jwè)</h2>
         <p>Chwazi si w vle <strong>Jwe</strong> oswa <strong>Asiste</strong> pati a.</p>
-        <input type="text" id="username" placeholder="Ekri non ou..." style="width: 100%; margin-bottom: 10px;" onkeypress="if(event.key==='Enter') joinGame()">
+        <input type="text" id="username" placeholder="Ekri non ou..." style="margin-bottom: 10px;" onkeypress="if(event.key==='Enter') joinGame()">
 
         <div class="mode-group">
-            <button type="button" id="btnModePlay" class="mode-btn active" onclick="selectMode('play')">🎮 Jwe</button>
-            <button type="button" id="btnModeSpectate" class="mode-btn" onclick="selectMode('spectate')">👀 Asiste</button>
+            <button type="button" id="btnModePlay" class="mode-btn active" onclick="selectMode('play', 'simple')">🎮 Jwe</button>
+            <button type="button" id="btnModeSpectate" class="mode-btn" onclick="selectMode('spectate', 'simple')">👀 Asiste</button>
         </div>
 
         <button onclick="joinGame()" style="width: 100%;">Antre nan Sal la</button>
+
+        <div class="competition-trigger-box">
+            <button type="button" class="btn-competition" onclick="openCompetitionModal()">
+                🏆 Konpetisyon KersonDomino
+            </button>
+        </div>
     </div>
 
+    <!-- MODAL SAL KONPETISYON -->
+    <div id="competitionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="compModalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="compModalTitle">🏆 Konpetisyon KersonDomino</h3>
+                <button type="button" class="btn-close-modal" onclick="closeCompetitionModal()">✕</button>
+            </div>
+            <p style="margin: 0 0 14px 0; font-size: 13px; color: #d0e5dc;">
+                Ranpli enfòmasyon ou yo epi chwazi si w ap patisipe kòm <strong>Jwè</strong> oswa <strong>Asistan</strong>.
+            </p>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="compLastName">Non (Siyati) *</label>
+                    <input type="text" id="compLastName" placeholder="Ex: Phanord" onkeypress="if(event.key==='Enter') joinCompetition()">
+                </div>
+                <div class="form-group">
+                    <label for="compFirstName">Prenon *</label>
+                    <input type="text" id="compFirstName" placeholder="Ex: Jhon" onkeypress="if(event.key==='Enter') joinCompetition()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="compContact">Imèl oswa Nimewo Telefòn Valid *</label>
+                <input type="text" id="compContact" placeholder="ex@domèn.com oswa +50937000000" onkeypress="if(event.key==='Enter') joinCompetition()">
+            </div>
+
+            <div class="form-group">
+                <label>Chwazi Wòl Ou *</label>
+                <div class="mode-group" style="margin-bottom: 8px;">
+                    <button type="button" id="btnCompPlay" class="mode-btn active" onclick="selectMode('play', 'competition')">🎮 Jwè</button>
+                    <button type="button" id="btnCompSpectate" class="mode-btn" onclick="selectMode('spectate', 'competition')">👀 Asistan</button>
+                </div>
+            </div>
+
+            <div id="compError" class="form-error"></div>
+
+            <button type="button" class="btn-competition" onclick="joinCompetition()">
+                Antre nan Sal Konpetisyon an
+            </button>
+        </div>
+    </div>
+
+    <!-- EKRAN JWÈT LA -->
     <div id="gameScreen" class="container" style="display:none;">
         <div class="card">
+            <div id="competitionBadge" class="competition-badge"></div>
+
             <div class="scoreboard">
                 <span class="teamA">Ekip A: <span id="scoreA">0</span> / 200</span>
                 <span class="teamB">Ekip B: <span id="scoreB">0</span> / 200</span>
@@ -308,13 +454,123 @@
     <script>
         const socket = io();
         let currentState = null;
+        let currentRoom = 'casual';
         let selectedMode = 'play';
         let pendingLeaveMode = null;
+        let activeParticipant = null;
 
-        function selectMode(mode) {
+        function selectMode(mode, context = 'simple') {
             selectedMode = mode;
-            document.getElementById('btnModePlay').classList.toggle('active', mode === 'play');
-            document.getElementById('btnModeSpectate').classList.toggle('active', mode === 'spectate');
+            if (context === 'simple') {
+                document.getElementById('btnModePlay').classList.toggle('active', mode === 'play');
+                document.getElementById('btnModeSpectate').classList.toggle('active', mode === 'spectate');
+            } else {
+                document.getElementById('btnCompPlay').classList.toggle('active', mode === 'play');
+                document.getElementById('btnCompSpectate').classList.toggle('active', mode === 'spectate');
+            }
+        }
+
+        function openCompetitionModal() {
+            clearCompError();
+            document.getElementById('btnCompPlay').classList.toggle('active', selectedMode === 'play');
+            document.getElementById('btnCompSpectate').classList.toggle('active', selectedMode === 'spectate');
+            document.getElementById('competitionModal').style.display = 'flex';
+        }
+
+        function closeCompetitionModal() {
+            document.getElementById('competitionModal').style.display = 'none';
+            clearCompError();
+        }
+
+        function showCompError(msg) {
+            const box = document.getElementById('compError');
+            box.innerText = msg;
+            box.style.display = 'block';
+        }
+
+        function clearCompError() {
+            const box = document.getElementById('compError');
+            box.innerText = '';
+            box.style.display = 'none';
+        }
+
+        function enterGameScreen(payload) {
+            currentRoom = payload.room || 'casual';
+            activeParticipant = payload;
+            document.getElementById('competitionModal').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'grid';
+
+            const badge = document.getElementById('competitionBadge');
+            if (currentRoom === 'competition') {
+                badge.style.display = 'block';
+                badge.innerText = `🏆 SAL KONPETISYON — ${payload.name} | Kontak: ${payload.contact}`;
+            } else {
+                badge.style.display = 'block';
+                badge.innerText = `🎮 SAL LIB — ${payload.name || 'Envite'}`;
+            }
+
+            if (currentState) renderGeometricBoard(currentState.board);
+        }
+
+        // Fòma senp anvan an -> Sal Lib ('casual')
+        function joinGame() {
+            const name = document.getElementById('username').value.trim();
+            const payload = {
+                room: 'casual',
+                name: name,
+                mode: selectedMode,
+                isCompetition: false
+            };
+            socket.emit('join', payload);
+            enterGameScreen(payload);
+        }
+
+        // Antre nan Sal Konpetisyon an ('competition') apre validasyon Non, Prenon, ak Imèl/Telefòn
+        function joinCompetition() {
+            const lastName = document.getElementById('compLastName').value.trim();
+            const firstName = document.getElementById('compFirstName').value.trim();
+            const rawContact = document.getElementById('compContact').value.trim();
+
+            if (lastName.length < 2 || firstName.length < 2) {
+                showCompError("Tanpri antre non ou ak prenon ou (omwen 2 lèt chak).");
+                return;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            const cleanPhone = rawContact.replace(/[\s\-().]/g, '');
+            const phoneRegex = /^\+?[1-9]\d{7,14}$/;
+
+            let normalizedContact = '';
+            let contactType = '';
+
+            if (emailRegex.test(rawContact)) {
+                normalizedContact = rawContact.toLowerCase();
+                contactType = 'email';
+            } else if (phoneRegex.test(cleanPhone)) {
+                normalizedContact = cleanPhone;
+                contactType = 'phone';
+            } else {
+                showCompError("Antre yon imèl valid (ex: non@imel.com) oswa yon nimewo telefòn valid (ex: +50937000000).");
+                return;
+            }
+
+            clearCompError();
+            const fullName = `${firstName} ${lastName}`;
+
+            const payload = {
+                room: 'competition',
+                name: fullName,
+                firstName: firstName,
+                lastName: lastName,
+                contact: normalizedContact,
+                contactType: contactType,
+                mode: selectedMode,
+                isCompetition: true
+            };
+
+            socket.emit('join', payload);
+            enterGameScreen(payload);
         }
 
         function switchMyRole(targetMode) {
@@ -323,8 +579,14 @@
                 document.getElementById('leaveConfirmModal').style.display = 'flex';
                 return;
             }
-            const name = document.getElementById('username').value;
-            socket.emit('switch_role', { mode: targetMode, name: name });
+            const name = activeParticipant ? activeParticipant.name : document.getElementById('username').value;
+            socket.emit('switch_role', {
+                room: currentRoom,
+                mode: targetMode,
+                name: name,
+                isCompetition: activeParticipant ? activeParticipant.isCompetition : false,
+                contact: activeParticipant ? activeParticipant.contact || '' : ''
+            });
         }
 
         function confirmLeaveTable(confirmed) {
@@ -333,8 +595,14 @@
             document.getElementById('leaveConfirmModal').style.display = 'none';
 
             if (confirmed && modeToApply) {
-                const name = document.getElementById('username').value;
-                socket.emit('switch_role', { mode: modeToApply, name: name });
+                const name = activeParticipant ? activeParticipant.name : document.getElementById('username').value;
+                socket.emit('switch_role', {
+                    room: currentRoom,
+                    mode: modeToApply,
+                    name: name,
+                    isCompetition: activeParticipant ? activeParticipant.isCompetition : false,
+                    contact: activeParticipant ? activeParticipant.contact || '' : ''
+                });
             }
         }
 
@@ -569,19 +837,12 @@
             canvas.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
         }
 
-        function joinGame() {
-            const name = document.getElementById('username').value;
-            socket.emit('join', { name: name, mode: selectedMode });
-            document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('gameScreen').style.display = 'grid';
-            if (currentState) renderGeometricBoard(currentState.board);
-        }
-
         function startGameNow() {
-            socket.emit('start_game');
+            socket.emit('start_game', { room: currentRoom });
         }
 
         socket.on('gameState', (state) => {
+            if (state.room && state.room !== currentRoom) return;
             currentState = state;
             document.getElementById('scoreA').innerText = state.scores.teamA;
             document.getElementById('scoreB').innerText = state.scores.teamB;
@@ -644,7 +905,7 @@
                 document.getElementById('playerControls').style.display = 'none';
             }
 
-            if (localStream && state.playersInfo) {
+            if (localStream && state.playersInfo && typeof connectToAllPeers === 'function') {
                 connectToAllPeers(state.playersInfo);
             }
         });
@@ -656,7 +917,7 @@
         function playTile(index, tile) {
             if (!currentState || !currentState.gameStarted) return;
             if (currentState.board.length === 0) {
-                socket.emit('play_tile', { tileIndex: index, tile: tile, side: 'left' });
+                socket.emit('play_tile', { room: currentRoom, tileIndex: index, tile: tile, side: 'left' });
                 return;
             }
 
@@ -666,25 +927,25 @@
             if (canLeft && canRight && currentState.leftEnd !== currentState.rightEnd) {
                 const side = prompt(`Domino sa a ka ale nan tou de bout yo!\nEkri 'g' pou ${currentState.leftEnd} (AGÒCH) oswa 'd' pou ${currentState.rightEnd} (ADWAT):`, "d");
                 if (side === 'g' || side === 'd') {
-                    socket.emit('play_tile', { tileIndex: index, tile: tile, side: side === 'g' ? 'left' : 'right' });
+                    socket.emit('play_tile', { room: currentRoom, tileIndex: index, tile: tile, side: side === 'g' ? 'left' : 'right' });
                 }
             } else if (canLeft) {
-                socket.emit('play_tile', { tileIndex: index, tile: tile, side: 'left' });
+                socket.emit('play_tile', { room: currentRoom, tileIndex: index, tile: tile, side: 'left' });
             } else if (canRight) {
-                socket.emit('play_tile', { tileIndex: index, tile: tile, side: 'right' });
+                socket.emit('play_tile', { room: currentRoom, tileIndex: index, tile: tile, side: 'right' });
             } else {
                 alert("Domino sa a pa ka jwe sou tab la!");
             }
         }
 
         function passTurn() {
-            socket.emit('pass_turn');
+            socket.emit('pass_turn', { room: currentRoom });
         }
 
         function sendChat() {
             const input = document.getElementById('chatInput');
             if (input.value.trim()) {
-                socket.emit('chatMessage', { text: input.value });
+                socket.emit('chatMessage', { room: currentRoom, text: input.value });
                 input.value = '';
             }
         }
@@ -764,173 +1025,26 @@
             return localStream;
         }
 
-        async function enableVideoCall() {
-            const stream = await startLocalMedia();
-            if (stream && currentState && currentState.playersInfo) {
-                connectToAllPeers(currentState.playersInfo);
-            }
-        }
-
         function toggleCamera() {
             if (!localStream) return;
             camOn = !camOn;
-            localStream.getVideoTracks().forEach(t => t.enabled = camOn);
+            localStream.getVideoTracks().forEach(track => { track.enabled = camOn; });
             document.getElementById("btnToggleCam").innerText = camOn ? "🎥 Kamera: ON" : "🎥 Kamera: OFF";
         }
 
         function toggleMic() {
             if (!localStream) return;
             micOn = !micOn;
-            localStream.getAudioTracks().forEach(t => t.enabled = micOn);
+            localStream.getAudioTracks().forEach(track => { track.enabled = micOn; });
             document.getElementById("btnToggleMic").innerText = micOn ? "🎤 Mikwo: ON" : "🎤 Mikwo: OFF";
         }
 
-        function getPeerName(peerId) {
-            if (!currentState || !currentState.playersInfo) return "Jwè";
-            const found = currentState.playersInfo.find(p => p.id === peerId);
-            return found ? found.name : "Jwè";
-        }
-
-        function attachRemoteStream(peerId, stream) {
-            let box = document.getElementById(`video-box-${peerId}`);
-            if (!box) {
-                box = document.createElement("div");
-                box.className = "video-box";
-                box.id = `video-box-${peerId}`;
-
-                const vid = document.createElement("video");
-                vid.id = `video-${peerId}`;
-                vid.autoplay = true;
-                vid.playsInline = true;
-                vid.muted = false;
-
-                const label = document.createElement("span");
-                label.className = "video-label";
-                label.innerText = getPeerName(peerId);
-
-                box.appendChild(vid);
-                box.appendChild(label);
-                document.getElementById("videoGrid").appendChild(box);
-            }
-            const videoEl = document.getElementById(`video-${peerId}`);
-            if (videoEl.srcObject !== stream) {
-                videoEl.srcObject = stream;
-            }
-            videoEl.play().catch(() => {});
-        }
-
-        function removeRemoteStream(peerId) {
-            const box = document.getElementById(`video-box-${peerId}`);
-            if (box) box.remove();
-            if (peerConnections[peerId]) {
-                peerConnections[peerId].close();
-                delete peerConnections[peerId];
-            }
-            delete pendingCandidates[peerId];
-        }
-
-        async function flushPendingCandidates(peerId, pc) {
-            const list = pendingCandidates[peerId] || [];
-            pendingCandidates[peerId] = [];
-            for (const c of list) {
-                try {
-                    await pc.addIceCandidate(new RTCIceCandidate(c));
-                } catch (err) {
-                    console.error("Erè ICE an reta:", err);
-                }
+        async function enableVideoCall() {
+            const stream = await startLocalMedia();
+            if (stream && currentState && currentState.playersInfo && typeof connectToAllPeers === 'function') {
+                connectToAllPeers(currentState.playersInfo);
             }
         }
-
-        async function createPeerConnection(peerId, isInitiator) {
-            if (peerConnections[peerId]) return peerConnections[peerId];
-
-            await loadTurnServers();
-            const pc = new RTCPeerConnection(rtcConfig);
-            peerConnections[peerId] = pc;
-            pendingCandidates[peerId] = pendingCandidates[peerId] || [];
-
-            const stream = localStream || await startLocalMedia();
-            if (stream) {
-                stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-            }
-
-            pc.ontrack = (event) => {
-                if (event.streams && event.streams[0]) {
-                    attachRemoteStream(peerId, event.streams[0]);
-                }
-            };
-
-            pc.onicecandidate = (event) => {
-                if (event.candidate) {
-                    socket.emit("webrtc_signal", {
-                        to: peerId,
-                        signal: { type: "candidate", candidate: event.candidate }
-                    });
-                }
-            };
-
-            pc.oniceconnectionstatechange = () => {
-                console.log("ICE state ak", peerId, ":", pc.iceConnectionState);
-                if (pc.iceConnectionState === "failed" || pc.iceConnectionState === "closed") {
-                    removeRemoteStream(peerId);
-                }
-            };
-
-            if (isInitiator) {
-                const offer = await pc.createOffer();
-                await pc.setLocalDescription(offer);
-                socket.emit("webrtc_signal", {
-                    to: peerId,
-                    signal: { type: "offer", sdp: pc.localDescription }
-                });
-            }
-
-            return pc;
-        }
-
-        function connectToAllPeers(playersList) {
-            if (!socket.id) return;
-            const activeIds = new Set(playersList.map(p => p.id).filter(Boolean));
-            Object.keys(peerConnections).forEach(id => {
-                if (!activeIds.has(id)) removeRemoteStream(id);
-            });
-
-            playersList.forEach(p => {
-                if (p.id && p.id !== socket.id && !peerConnections[p.id]) {
-                    const shouldInitiate = socket.id > p.id;
-                    createPeerConnection(p.id, shouldInitiate);
-                }
-            });
-        }
-
-        socket.on("webrtc_signal", async ({ from, signal }) => {
-            if (!from || !signal) return;
-            try {
-                const pc = await createPeerConnection(from, false);
-                if (signal.type === "offer") {
-                    await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-                    await flushPendingCandidates(from, pc);
-                    const answer = await pc.createAnswer();
-                    await pc.setLocalDescription(answer);
-                    socket.emit("webrtc_signal", {
-                        to: from,
-                        signal: { type: "answer", sdp: pc.localDescription }
-                    });
-                } else if (signal.type === "answer") {
-                    await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-                    await flushPendingCandidates(from, pc);
-                } else if (signal.type === "candidate" && signal.candidate) {
-                    if (pc.remoteDescription && pc.remoteDescription.type) {
-                        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
-                    } else {
-                        pendingCandidates[from] = pendingCandidates[from] || [];
-                        pendingCandidates[from].push(signal.candidate);
-                    }
-                }
-            } catch (err) {
-                console.error("Erè siyal WebRTC:", err);
-            }
-        });
     </script>
 </body>
 </html>
