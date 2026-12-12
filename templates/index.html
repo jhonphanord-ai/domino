@@ -1045,6 +1045,94 @@
                 connectToAllPeers(currentState.playersInfo);
             }
         }
+		socket.on("webrtc_signal", async (data) => {
+    const from = data.from;
+    const signal = data.signal;
+
+    if (!peerConnections[from]) {
+        await createPeerConnection(from);
+    }
+
+    if (signal.type === "offer") {
+        await peerConnections[from].setRemoteDescription(
+            new RTCSessionDescription(signal)
+        );
+
+        const answer = await peerConnections[from].createAnswer();
+        await peerConnections[from].setLocalDescription(answer);
+
+        socket.emit("webrtc_signal", {
+            to: from,
+            signal: answer
+        });
+    }
+    else if (signal.type === "answer") {
+        await peerConnections[from].setRemoteDescription(
+            new RTCSessionDescription(signal)
+        );
+    }
+    else if (signal.candidate) {
+        await peerConnections[from].addIceCandidate(
+            new RTCIceCandidate(signal)
+        );
+    }
+});
+async function createPeerConnection(peerId) {
+    const pc = new RTCPeerConnection(rtcConfig);
+
+    localStream.getTracks().forEach(track => {
+        pc.addTrack(track, localStream);
+    });
+
+    pc.onicecandidate = (event) => {
+        if (event.candidate) {
+            socket.emit("webrtc_signal", {
+                to: peerId,
+                signal: event.candidate
+            });
+        }
+    };
+
+    pc.ontrack = (event) => {
+        let video = document.getElementById("video-" + peerId);
+
+        if (!video) {
+            const box = document.createElement("div");
+            box.className = "video-box";
+
+            video = document.createElement("video");
+            video.id = "video-" + peerId;
+            video.autoplay = true;
+            video.playsInline = true;
+
+            box.appendChild(video);
+            document.getElementById("videoGrid").appendChild(box);
+        }
+
+        video.srcObject = event.streams[0];
+    };
+
+    peerConnections[peerId] = pc;
+    return pc;
+}
+async function connectToAllPeers(players) {
+    for (const player of players) {
+
+        if (player.id === socket.id) continue;
+
+        if (peerConnections[player.id]) continue;
+
+        const pc = await createPeerConnection(player.id);
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        socket.emit("webrtc_signal", {
+            to: player.id,
+            signal: offer
+        });
+    }
+}
     </script>
 </body>
 </html>
