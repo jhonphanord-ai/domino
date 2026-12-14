@@ -474,6 +474,144 @@ def place_user_in_mode(room_key, sid, clean_name, mode, contact=''):
         broadcast_state(room_key)
 
 
+# ================= SAL RANKONT (REYINYON & PREZANTASYON) =================
+meeting_participants = {}  # sid -> {'id': sid, 'name': str, 'is_presenting': bool}
+active_presenter_sid = None  # Yon sèl moun ki ka pataje ekran alafwa
+
+
+def get_active_presenter_sid():
+    global active_presenter_sid
+    if active_presenter_sid and active_presenter_sid in meeting_participants:
+        if meeting_participants[active_presenter_sid].get('is_presenting'):
+            return active_presenter_sid
+    active_presenter_sid = None
+    return None
+
+
+def broadcast_meeting_state():
+    presenter_sid = get_active_presenter_sid()
+    plist = list(meeting_participants.values())
+    presenter_name = (
+        meeting_participants[presenter_sid]['name']
+        if presenter_sid and presenter_sid in meeting_participants
+        else None
+    )
+    socketio.emit(
+        'meetingState',
+        {
+            'participants': plist,
+            'activePresenterId': presenter_sid,
+            'activePresenterName': presenter_name,
+        },
+        room='meeting',
+    )
+
+
+@socketio.on('join_meeting')
+def handle_join_meeting(data):
+    sid = request.sid
+    data = data or {}
+    clean_name = str(data.get('name', '')).strip()[:28] or 'Patisipan'
+
+    prev_sess = sid_sessions.pop(sid, None)
+    if prev_sess and prev_sess.get('room') in rooms:
+        old_rk = prev_sess['room']
+        leave_room(old_rk)
+        remove_sid_from_room(old_rk, sid)
+        broadcast_state(old_rk)
+
+    join_room('meeting')
+    sid_sessions[sid] = {
+        'room': 'meeting',
+        'name': clean_name,
+        'contact': '',
+        'is_competition': False
+    }
+    meeting_participants[sid] = {
+        'id': sid,
+        'name': clean_name,
+        'is_presenting': False
+    }
+
+    socketio.emit(
+        'meetingChat',
+        {'sender': 'SÈVÈ', 'text': f"👋 {clean_name} antre nan Sal Rankont la.", 'isSystem': True},
+        room='meeting'
+    )
+    broadcast_meeting_state()
+
+
+@socketio.on('meeting_screen_status')
+def handle_meeting_screen_status(data):
+    global active_presenter_sid
+    sid = request.sid
+    if sid not in meeting_participants:
+        return
+
+    wants_present = bool((data or {}).get('isPresenting'))
+    current_presenter = get_active_presenter_sid()
+    name = meeting_participants[sid]['name']
+
+    if wants_present:
+        if current_presenter and current_presenter != sid:
+            other_name = meeting_participants[current_presenter]['name']
+            meeting_participants[sid]['is_presenting'] = False
+            emit(
+                'meetingScreenError',
+                {
+                    'message': f"⛔ {other_name} deja ap pataje ekran li. Yon sèl moun ka prezante alafwa.",
+                    'activePresenterId': current_presenter,
+                    'activePresenterName': other_name,
+                },
+                room=sid,
+            )
+            broadcast_meeting_state()
+            return
+
+        active_presenter_sid = sid
+        meeting_participants[sid]['is_presenting'] = True
+        socketio.emit(
+            'meetingChat',
+            {'sender': 'SÈVÈ', 'text': f"🖥️ {name} kòmanse prezante ekran li.", 'isSystem': True},
+            room='meeting',
+        )
+    else:
+        meeting_participants[sid]['is_presenting'] = False
+        if active_presenter_sid == sid:
+            active_presenter_sid = None
+        socketio.emit(
+            'meetingChat',
+            {'sender': 'SÈVÈ', 'text': f"⏹️ {name} sispann prezante ekran li.", 'isSystem': True},
+            room='meeting',
+        )
+
+    broadcast_meeting_state()
+
+
+@socketio.on('meeting_chat')
+def handle_meeting_chat(data):
+    sid = request.sid
+    if sid not in meeting_participants:
+        return
+    text = str((data or {}).get('text', '')).strip()
+    if not text:
+        return
+    sender = meeting_participants[sid]['name']
+    socketio.emit('meetingChat', {'sender': sender, 'text': text[:400], 'isSystem': False}, room='meeting')
+
+
+@socketio.on('meeting_signal')
+def handle_meeting_signal(data):
+    sid = request.sid
+    if sid not in meeting_participants:
+        return
+    data = data or {}
+    target_sid = data.get('to')
+    payload = data.get('signal')
+    if target_sid in meeting_participants and payload:
+        emit('meeting_signal', {'from': sid, 'signal': payload}, room=target_sid)
+
+
 @socketio.on('join')
 def handle_join(data):
     sid = request.sid
@@ -726,9 +864,22 @@ def handle_chat_message(data):
 
 @socketio.on('disconnect')
 def handle_disconnect():
+    global active_presenter_sid
     sid = request.sid
     sess = sid_sessions.pop(sid, None)
     if not sess:
+        return
+
+    if sid in meeting_participants:
+        left_user = meeting_participants.pop(sid)
+        if active_presenter_sid == sid:
+            active_presenter_sid = None
+        socketio.emit(
+            'meetingChat',
+            {'sender': 'SÈVÈ', 'text': f"🚪 {left_user['name']} kite rankont la.", 'isSystem': True},
+            room='meeting'
+        )
+        broadcast_meeting_state()
         return
 
     room_key = sess.get('room')
