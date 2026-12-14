@@ -332,6 +332,12 @@
                 🏆 Konpetisyon KersonDomino
             </button>
         </div>
+
+        <div style="margin-top: 10px;">
+            <button type="button" class="btn-blue" onclick="joinMeetingRoom()" style="width: 100%; padding: 11px;">
+                📹 Sal Rankont & Prezantasyon (San Domino)
+            </button>
+        </div>
     </div>
 
     <!-- MODAL SAL KONPETISYON -->
@@ -392,7 +398,6 @@
                 <button id="btnSwitchRole" class="btn-green" onclick="switchMyRole('play')" style="padding: 6px 10px; font-size: 12px;">🎮 Antre nan Jwèt / Lis Atant</button>
             </div>
 
-            <!-- Kòmanse Zòn Apèl Videyo -->
             <div class="video-section">
                 <div class="video-controls">
                     <button id="btnStartCall" class="btn-green" onclick="enableVideoCall()">📹 Louvri Kamera & Mikwo</button>
@@ -406,7 +411,6 @@
                     </div>
                 </div>
             </div>
-            <!-- Fen Zòn Apèl Videyo -->
 
             <div id="statusBar" style="text-align: center; margin-bottom: 8px; font-size: 16px;">Ap tann jwè yo...</div>
 
@@ -446,6 +450,50 @@
             <div class="confirm-actions">
                 <button type="button" class="btn-green" onclick="confirmLeaveTable(true)">Wi</button>
                 <button type="button" class="btn-red" onclick="confirmLeaveTable(false)">Non</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAL RANKONT & PREZANTASYON -->
+    <div id="meetingScreen" class="container" style="display:none;">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <h2 style="margin:0; color:#4fc3f7;">📹 Sal Rankont & Prezantasyon</h2>
+                <span id="meetingUserBadge" style="font-size:13px; background:rgba(255,255,255,0.12); padding:5px 10px; border-radius:6px;"></span>
+            </div>
+
+            <div class="video-controls" style="margin-bottom:12px;">
+                <button id="btnMeetMedia" class="btn-green" onclick="startMeetingMedia()">🎥 Louvri Kamera & Mikwo</button>
+                <button id="btnMeetCam" class="btn-blue" onclick="toggleMeetingCam()" style="display:none;">🎥 Kamera: ON</button>
+                <button id="btnMeetMic" class="btn-blue" onclick="toggleMeetingMic()" style="display:none;">🎤 Mikwo: ON</button>
+                <button id="btnShareScreen" style="background:#8e24aa;" onclick="toggleScreenShare()">🖥️ Prezante Ekran Mwen</button>
+            </div>
+
+            <div id="screenLockNotice" style="display:none; background:rgba(255,193,7,0.18); border:1px solid #ffca28; color:#ffe082; padding:7px 10px; border-radius:6px; font-size:13px; margin-bottom:10px;"></div>
+
+            <div id="presentationStage" style="display:none; background:#071712; border:2px solid #ffeb3b; border-radius:10px; padding:8px; margin-bottom:12px;">
+                <div style="font-size:13px; color:#ffeb3b; font-weight:bold; margin-bottom:6px;" id="presenterLabel">
+                    🖥️ Prezantasyon an dirèk
+                </div>
+                <video id="presentationVideo" autoplay playsinline style="width:100%; max-height:420px; background:#000; border-radius:6px; object-fit:contain;"></video>
+            </div>
+
+            <div class="players-bar" id="meetingParticipantsList"></div>
+
+            <div class="video-grid" id="meetingVideoGrid">
+                <div class="video-box self" id="meetSelfBox" style="display:none;">
+                    <video id="meet-self-video" autoplay muted playsinline></video>
+                    <span class="video-label">Ou menm</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card chat-box">
+            <h3 style="margin-top: 0;">Chat Sal Rankont</h3>
+            <div class="messages" id="meetingMessages"></div>
+            <div class="chat-input">
+                <input type="text" id="meetingChatInput" placeholder="Ekri yon mesaj nan rankont lan..." onkeypress="if(event.key==='Enter') sendMeetingChat()">
+                <button onclick="sendMeetingChat()">Voye</button>
             </div>
         </div>
     </div>
@@ -499,6 +547,7 @@
             activeParticipant = payload;
             document.getElementById('competitionModal').style.display = 'none';
             document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('meetingScreen').style.display = 'none';
             document.getElementById('gameScreen').style.display = 'grid';
 
             const badge = document.getElementById('competitionBadge');
@@ -513,7 +562,6 @@
             if (currentState) renderGeometricBoard(currentState.board);
         }
 
-        // Fòma senp anvan an -> Sal Lib ('casual')
         function joinGame() {
             const name = document.getElementById('username').value.trim();
             const payload = {
@@ -526,7 +574,6 @@
             enterGameScreen(payload);
         }
 
-        // Antre nan Sal Konpetisyon an ('competition') apre validasyon Non, Prenon, ak Imèl/Telefòn
         function joinCompetition() {
             const lastName = document.getElementById('compLastName').value.trim();
             const firstName = document.getElementById('compFirstName').value.trim();
@@ -1039,100 +1086,585 @@
             document.getElementById("btnToggleMic").innerText = micOn ? "🎤 Mikwo: ON" : "🎤 Mikwo: OFF";
         }
 
-        async function enableVideoCall() {
-            const stream = await startLocalMedia();
-            if (stream && currentState && currentState.playersInfo && typeof connectToAllPeers === 'function') {
-                connectToAllPeers(currentState.playersInfo);
+        async function createDominoPeerConnection(peerId, isInitiator) {
+            await loadTurnServers();
+            if (peerConnections[peerId]) return peerConnections[peerId];
+
+            const pc = new RTCPeerConnection(rtcConfig);
+            peerConnections[peerId] = pc;
+            pendingCandidates[peerId] = [];
+
+            if (localStream) {
+                localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+            }
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit("webrtc_signal", {
+                        to: peerId,
+                        signal: { type: "candidate", candidate: event.candidate }
+                    });
+                }
+            };
+
+            pc.ontrack = (event) => {
+                const remoteGrid = document.getElementById("remoteVideos") || document.getElementById("videoGrid");
+                if (!remoteGrid) return;
+                let vid = document.getElementById(`remote-video-${peerId}`);
+                if (!vid) {
+                    const box = document.createElement("div");
+                    box.id = `remote-box-${peerId}`;
+                    box.className = "video-box";
+                    vid = document.createElement("video");
+                    vid.id = `remote-video-${peerId}`;
+                    vid.autoplay = true;
+                    vid.playsInline = true;
+                    box.appendChild(vid);
+                    remoteGrid.appendChild(box);
+                }
+                if (event.streams && event.streams[0]) {
+                    vid.srcObject = event.streams[0];
+                }
+            };
+
+            if (isInitiator) {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                socket.emit("webrtc_signal", {
+                    to: peerId,
+                    signal: { type: "offer", sdp: pc.localDescription }
+                });
+            }
+
+            return pc;
+        }
+
+        async function connectToAllPeers(playersInfo) {
+            if (!localStream || !Array.isArray(playersInfo)) return;
+            for (const p of playersInfo) {
+                if (p.id && p.id !== socket.id && !peerConnections[p.id]) {
+                    const shouldInitiate = socket.id > p.id;
+                    await createDominoPeerConnection(p.id, shouldInitiate);
+                }
             }
         }
-		socket.on("webrtc_signal", async (data) => {
-    const from = data.from;
-    const signal = data.signal;
 
-    if (!peerConnections[from]) {
-        await createPeerConnection(from);
-    }
-
-    if (signal.type === "offer") {
-        await peerConnections[from].setRemoteDescription(
-            new RTCSessionDescription(signal)
-        );
-
-        const answer = await peerConnections[from].createAnswer();
-        await peerConnections[from].setLocalDescription(answer);
-
-        socket.emit("webrtc_signal", {
-            to: from,
-            signal: answer
-        });
-    }
-    else if (signal.type === "answer") {
-        await peerConnections[from].setRemoteDescription(
-            new RTCSessionDescription(signal)
-        );
-    }
-    else if (signal.candidate) {
-        await peerConnections[from].addIceCandidate(
-            new RTCIceCandidate(signal)
-        );
-    }
-});
-async function createPeerConnection(peerId) {
-    const pc = new RTCPeerConnection(rtcConfig);
-
-    localStream.getTracks().forEach(track => {
-        pc.addTrack(track, localStream);
-    });
-
-    pc.onicecandidate = (event) => {
-        if (event.candidate) {
-            socket.emit("webrtc_signal", {
-                to: peerId,
-                signal: event.candidate
-            });
-        }
-    };
-
-    pc.ontrack = (event) => {
-        let video = document.getElementById("video-" + peerId);
-
-        if (!video) {
-            const box = document.createElement("div");
-            box.className = "video-box";
-
-            video = document.createElement("video");
-            video.id = "video-" + peerId;
-            video.autoplay = true;
-            video.playsInline = true;
-
-            box.appendChild(video);
-            document.getElementById("videoGrid").appendChild(box);
+        async function enableVideoCall() {
+            const stream = await startLocalMedia();
+            if (stream && currentState && currentState.playersInfo) {
+                await connectToAllPeers(currentState.playersInfo);
+            }
         }
 
-        video.srcObject = event.streams[0];
-    };
+        socket.on("webrtc_signal", async (data) => {
+            const fromId = data.from;
+            const sig = data.signal;
+            if (!fromId || !sig) return;
 
-    peerConnections[peerId] = pc;
-    return pc;
-}
-async function connectToAllPeers(players) {
-    for (const player of players) {
-
-        if (player.id === socket.id) continue;
-
-        if (peerConnections[player.id]) continue;
-
-        const pc = await createPeerConnection(player.id);
-
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-
-        socket.emit("webrtc_signal", {
-            to: player.id,
-            signal: offer
+            const pc = await createDominoPeerConnection(fromId, false);
+            if (sig.type === "offer") {
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                for (const c of (pendingCandidates[fromId] || [])) {
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                }
+                pendingCandidates[fromId] = [];
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                socket.emit("webrtc_signal", {
+                    to: fromId,
+                    signal: { type: "answer", sdp: pc.localDescription }
+                });
+            } else if (sig.type === "answer") {
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                for (const c of (pendingCandidates[fromId] || [])) {
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                }
+                pendingCandidates[fromId] = [];
+            } else if (sig.type === "candidate" && sig.candidate) {
+                if (pc.remoteDescription && pc.remoteDescription.type) {
+                    await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
+                } else {
+                    pendingCandidates[fromId] = pendingCandidates[fromId] || [];
+                    pendingCandidates[fromId].push(sig.candidate);
+                }
+            }
         });
-    }
-}
+
+        // ================= SAL RANKONT & PREZANTASYON =================
+        let meetLocalStream = null;
+        let screenStream = null;
+        let meetCamOn = true;
+        let meetMicOn = true;
+        let activePresenterId = null;
+        let activePresenterName = null;
+        let lastMeetingParticipants = [];
+        const meetPeers = {};
+        const meetPendingCandidates = {};
+        const meetRemoteStreams = {}; // peerId -> { cam: MediaStream, screen: MediaStream }
+        const remoteScreenExpected = {}; // peerId -> boolean
+        let screenTrackSenderMap = {}; // peerId -> RTCRtpSender
+
+        function ensurePeerStreams(peerId) {
+            if (!meetRemoteStreams[peerId]) {
+                meetRemoteStreams[peerId] = {
+                    cam: new MediaStream(),
+                    screen: new MediaStream()
+                };
+            }
+            return meetRemoteStreams[peerId];
+        }
+
+        async function joinMeetingRoom() {
+            await loadTurnServers();
+            const nameInput = document.getElementById('username').value.trim();
+            const displayName = nameInput || prompt("Ekri non ou pou antre nan Sal Rankont la:") || "Patisipan";
+
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('meetingScreen').style.display = 'grid';
+            document.getElementById('meetingUserBadge').innerText = `👤 ${displayName}`;
+
+            socket.emit('join_meeting', { name: displayName });
+        }
+
+        function getOrCreateMeetRemoteBox(peerId, peerName) {
+            const grid = document.getElementById('meetingVideoGrid');
+            if (!grid) return null;
+
+            let box = document.getElementById(`meet-remote-box-${peerId}`);
+            if (!box) {
+                box = document.createElement('div');
+                box.id = `meet-remote-box-${peerId}`;
+                box.className = 'video-box';
+
+                const label = document.createElement('div');
+                label.className = 'video-label';
+                label.id = `meet-remote-label-${peerId}`;
+                label.innerText = peerName || 'Patisipan';
+
+                const vid = document.createElement('video');
+                vid.id = `meet-remote-video-${peerId}`;
+                vid.autoplay = true;
+                vid.playsInline = true;
+
+                box.appendChild(vid);
+                box.appendChild(label);
+                grid.appendChild(box);
+            } else if (peerName) {
+                const lbl = document.getElementById(`meet-remote-label-${peerId}`);
+                if (lbl) lbl.innerText = peerName;
+            }
+            return box;
+        }
+
+        function updatePresentationStage() {
+            const stage = document.getElementById('presentationStage');
+            const presVideo = document.getElementById('presentationVideo');
+            const label = document.getElementById('presenterLabel');
+            if (!stage || !presVideo) return;
+
+            if (screenStream && activePresenterId === socket.id) {
+                stage.style.display = 'block';
+                presVideo.srcObject = screenStream;
+                presVideo.muted = true;
+                if (label) label.innerText = "🖥️ W ap prezante ekran ou kounye a";
+                return;
+            }
+
+            if (activePresenterId && activePresenterId !== socket.id) {
+                const streams = ensurePeerStreams(activePresenterId);
+                const screenTracks = streams.screen ? streams.screen.getVideoTracks().filter(t => t.readyState !== 'ended') : [];
+                if (screenTracks.length > 0) {
+                    stage.style.display = 'block';
+                    presVideo.srcObject = new MediaStream(screenTracks);
+                    presVideo.muted = false;
+                    const pName = activePresenterName ||
+                        (lastMeetingParticipants.find(p => p.id === activePresenterId)?.name) ||
+                        "Prezantatè";
+                    if (label) label.innerText = `🖥️ Ekran ${pName}`;
+                    return;
+                }
+            }
+
+            stage.style.display = 'none';
+            presVideo.srcObject = null;
+        }
+
+        async function createMeetPeerConnection(peerId, peerName = '') {
+            await loadTurnServers();
+            if (meetPeers[peerId]) return meetPeers[peerId];
+
+            const pc = new RTCPeerConnection(rtcConfig);
+            meetPeers[peerId] = pc;
+            meetPendingCandidates[peerId] = [];
+            ensurePeerStreams(peerId);
+            getOrCreateMeetRemoteBox(peerId, peerName);
+
+            if (meetLocalStream) {
+                meetLocalStream.getTracks().forEach(track => {
+                    pc.addTrack(track, meetLocalStream);
+                });
+            }
+
+            if (screenStream && activePresenterId === socket.id) {
+                const sTrack = screenStream.getVideoTracks()[0];
+                if (sTrack) {
+                    const sender = pc.addTrack(sTrack, screenStream);
+                    screenTrackSenderMap[peerId] = sender;
+                }
+            }
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit('meeting_signal', {
+                        to: peerId,
+                        signal: { type: 'candidate', candidate: event.candidate }
+                    });
+                }
+            };
+
+            pc.ontrack = (event) => {
+                const track = event.track;
+                const streams = ensurePeerStreams(peerId);
+
+                if (track.kind === 'video') {
+                    const isScreen =
+                        remoteScreenExpected[peerId] === true ||
+                        (peerId === activePresenterId && streams.cam.getVideoTracks().length > 0 && !streams.cam.getVideoTracks().some(t => t.id === track.id));
+
+                    track.onended = () => {
+                        streams.screen.getVideoTracks().forEach(t => {
+                            if (t.id === track.id) streams.screen.removeTrack(t);
+                        });
+                        streams.cam.getVideoTracks().forEach(t => {
+                            if (t.id === track.id) streams.cam.removeTrack(t);
+                        });
+                        updatePresentationStage();
+                    };
+
+                    if (isScreen) {
+                        streams.screen = new MediaStream([track]);
+                        remoteScreenExpected[peerId] = false;
+                        updatePresentationStage();
+                    } else {
+                        streams.cam.getVideoTracks().forEach(t => streams.cam.removeTrack(t));
+                        streams.cam.addTrack(track);
+                        getOrCreateMeetRemoteBox(peerId, peerName);
+                        const vid = document.getElementById(`meet-remote-video-${peerId}`);
+                        if (vid) {
+                            vid.srcObject = streams.cam;
+                        }
+                    }
+                } else if (track.kind === 'audio') {
+                    streams.cam.getAudioTracks().forEach(t => streams.cam.removeTrack(t));
+                    streams.cam.addTrack(track);
+                    getOrCreateMeetRemoteBox(peerId, peerName);
+                    const vid = document.getElementById(`meet-remote-video-${peerId}`);
+                    if (vid) {
+                        vid.srcObject = streams.cam;
+                    }
+                }
+            };
+
+            return pc;
+        }
+
+        async function renegotiateMeetPeer(peerId, isScreenOffer = false) {
+            const pc = meetPeers[peerId];
+            if (!pc) return;
+            try {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                socket.emit('meeting_signal', {
+                    to: peerId,
+                    signal: { type: 'offer', sdp: pc.localDescription, isScreen: isScreenOffer }
+                });
+            } catch (err) {
+                console.warn("Erè negosyasyon ak patisipan:", peerId, err);
+            }
+        }
+
+        async function startMeetingMedia() {
+            await loadTurnServers();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert("Navigatè a pa sipòte kamera oswa sit la pa an HTTPS.");
+                return;
+            }
+            try {
+                if (!meetLocalStream) {
+                    meetLocalStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                }
+                document.getElementById('meetSelfBox').style.display = 'flex';
+                document.getElementById('meet-self-video').srcObject = meetLocalStream;
+                document.getElementById('btnMeetMedia').style.display = 'none';
+                document.getElementById('btnMeetCam').style.display = 'inline-block';
+                document.getElementById('btnMeetMic').style.display = 'inline-block';
+
+                for (const [peerId, pc] of Object.entries(meetPeers)) {
+                    const existingIds = new Set(pc.getSenders().map(s => s.track && s.track.id).filter(Boolean));
+                    meetLocalStream.getTracks().forEach(track => {
+                        if (!existingIds.has(track.id)) {
+                            pc.addTrack(track, meetLocalStream);
+                        }
+                    });
+                    await renegotiateMeetPeer(peerId, false);
+                }
+            } catch (err) {
+                console.error("Erè kamera rankont:", err);
+                alert("Bay navigatè a pèmisyon pou kamera ak mikwo.");
+            }
+        }
+
+        function toggleMeetingCam() {
+            if (!meetLocalStream) return;
+            meetCamOn = !meetCamOn;
+            meetLocalStream.getVideoTracks().forEach(t => { t.enabled = meetCamOn; });
+            document.getElementById('btnMeetCam').innerText = meetCamOn ? "🎥 Kamera: ON" : "🎥 Kamera: OFF";
+        }
+
+        function toggleMeetingMic() {
+            if (!meetLocalStream) return;
+            meetMicOn = !meetMicOn;
+            meetLocalStream.getAudioTracks().forEach(t => { t.enabled = meetMicOn; });
+            document.getElementById('btnMeetMic').innerText = meetMicOn ? "🎤 Mikwo: ON" : "🎤 Mikwo: OFF";
+        }
+
+        function updateShareScreenButtonState() {
+            const btn = document.getElementById('btnShareScreen');
+            const notice = document.getElementById('screenLockNotice');
+            if (!btn) return;
+
+            if (screenStream) {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+                btn.innerText = "⏹️ Sispann Prezantasyon";
+                btn.style.background = "#c62828";
+                if (notice) notice.style.display = 'none';
+                return;
+            }
+
+            const someoneElsePresenting = activePresenterId && activePresenterId !== socket.id;
+            if (someoneElsePresenting) {
+                const presenterObj = lastMeetingParticipants.find(p => p.id === activePresenterId);
+                const pName = activePresenterName || (presenterObj ? presenterObj.name : "Yon lòt patisipan");
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.style.cursor = 'not-allowed';
+                btn.innerText = "🖥️ Ekran Okipe";
+                btn.style.background = "#6a1b9a";
+                if (notice) {
+                    notice.style.display = 'block';
+                    notice.innerText = `ℹ️ ${pName} ap pataje ekran li kounye a. Yon sèl moun ka prezante alafwa.`;
+                }
+            } else {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+                btn.innerText = "🖥️ Prezante Ekran Mwen";
+                btn.style.background = "#8e24aa";
+                if (notice) notice.style.display = 'none';
+            }
+        }
+
+        async function toggleScreenShare() {
+            if (screenStream) {
+                await stopScreenShare();
+                return;
+            }
+            if (activePresenterId && activePresenterId !== socket.id) {
+                alert("Yon lòt moun deja ap pataje ekran li. Yon sèl moun ka prezante alafwa.");
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                alert("Navigatè sa a pa sipòte pataj ekran. Sèvi ak Chrome/Edge sou òdinatè oswa yon navigatè ki sipòte pataj ekran.");
+                return;
+            }
+            try {
+                await loadTurnServers();
+                screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+                const screenTrack = screenStream.getVideoTracks()[0];
+                if (!screenTrack) {
+                    screenStream = null;
+                    return;
+                }
+                screenTrack.contentHint = 'detail';
+                activePresenterId = socket.id;
+
+                socket.emit('meeting_screen_status', { isPresenting: true });
+
+                updatePresentationStage();
+                updateShareScreenButtonState();
+
+                for (const [peerId, pc] of Object.entries(meetPeers)) {
+                    const existingSender = screenTrackSenderMap[peerId];
+                    if (existingSender) {
+                        await existingSender.replaceTrack(screenTrack);
+                    } else {
+                        const alreadyAdded = pc.getSenders().some(s => s.track && s.track.id === screenTrack.id);
+                        if (!alreadyAdded) {
+                            screenTrackSenderMap[peerId] = pc.addTrack(screenTrack, screenStream);
+                        }
+                    }
+                    await renegotiateMeetPeer(peerId, true);
+                }
+
+                screenTrack.onended = () => { stopScreenShare(); };
+            } catch (err) {
+                console.warn("Pataj ekran anile:", err);
+            }
+        }
+
+        async function stopScreenShare() {
+            if (!screenStream) {
+                socket.emit('meeting_screen_status', { isPresenting: false });
+                updatePresentationStage();
+                updateShareScreenButtonState();
+                return;
+            }
+            screenStream.getTracks().forEach(t => t.stop());
+            screenStream = null;
+
+            for (const [peerId, pc] of Object.entries(meetPeers)) {
+                const sender = screenTrackSenderMap[peerId];
+                if (sender) {
+                    try {
+                        pc.removeTrack(sender);
+                    } catch (e) {
+                        console.warn("Erè retire sender ekran:", e);
+                    }
+                    delete screenTrackSenderMap[peerId];
+                    await renegotiateMeetPeer(peerId, false);
+                }
+            }
+
+            if (activePresenterId === socket.id) {
+                activePresenterId = null;
+            }
+            socket.emit('meeting_screen_status', { isPresenting: false });
+            updatePresentationStage();
+            updateShareScreenButtonState();
+        }
+
+        function sendMeetingChat() {
+            const input = document.getElementById('meetingChatInput');
+            if (!input) return;
+            const text = input.value.trim();
+            if (text) {
+                socket.emit('meeting_chat', { text });
+                input.value = '';
+            }
+        }
+
+        socket.on('meetingChat', (data) => {
+            const msgDiv = document.getElementById('meetingMessages');
+            if (!msgDiv) return;
+            const el = document.createElement('div');
+            el.className = data.isSystem ? 'msg msg-sys' : 'msg';
+            el.innerHTML = data.isSystem ? data.text : `<strong>${data.sender}:</strong> ${data.text}`;
+            msgDiv.appendChild(el);
+            msgDiv.scrollTop = msgDiv.scrollHeight;
+        });
+
+        socket.on('meetingScreenError', (data) => {
+            if (data && data.message) alert(data.message);
+            if (data && 'activePresenterId' in data) {
+                activePresenterId = data.activePresenterId;
+                activePresenterName = data.activePresenterName || null;
+                updatePresentationStage();
+                updateShareScreenButtonState();
+            }
+        });
+
+        socket.on('meetingState', async (data) => {
+            const participants = Array.isArray(data.participants) ? data.participants : [];
+            lastMeetingParticipants = participants;
+            activePresenterId = data.activePresenterId || null;
+            activePresenterName = data.activePresenterName || null;
+
+            const listEl = document.getElementById('meetingParticipantsList');
+            if (listEl) {
+                listEl.innerHTML = participants.map(p => {
+                    const presTag = p.is_presenting ? ' 🖥️ <em>(Ap prezante)</em>' : '';
+                    return `<div class="player-tag">• ${p.name}${presTag}</div>`;
+                }).join('');
+            }
+
+            const activeIds = new Set(participants.map(p => p.id));
+
+            for (const existingId of Object.keys(meetPeers)) {
+                if (!activeIds.has(existingId)) {
+                    meetPeers[existingId].close();
+                    delete meetPeers[existingId];
+                    delete meetPendingCandidates[existingId];
+                    delete meetRemoteStreams[existingId];
+                    delete remoteScreenExpected[existingId];
+                    delete screenTrackSenderMap[existingId];
+                    const box = document.getElementById(`meet-remote-box-${existingId}`);
+                    if (box) box.remove();
+                }
+            }
+
+            for (const p of participants) {
+                if (!p.id || p.id === socket.id) continue;
+                getOrCreateMeetRemoteBox(p.id, p.name);
+                if (!meetPeers[p.id]) {
+                    const shouldInitiate = socket.id > p.id;
+                    const pc = await createMeetPeerConnection(p.id, p.name);
+                    if (shouldInitiate) {
+                        const offer = await pc.createOffer();
+                        await pc.setLocalDescription(offer);
+                        socket.emit('meeting_signal', {
+                            to: p.id,
+                            signal: { type: 'offer', sdp: pc.localDescription, isScreen: Boolean(screenStream && activePresenterId === socket.id) }
+                        });
+                    }
+                }
+            }
+
+            updatePresentationStage();
+            updateShareScreenButtonState();
+        });
+
+        socket.on('meeting_signal', async (data) => {
+            const fromId = data.from;
+            const sig = data.signal;
+            if (!fromId || !sig) return;
+
+            const pObj = lastMeetingParticipants.find(p => p.id === fromId);
+            const pc = await createMeetPeerConnection(fromId, pObj ? pObj.name : '');
+
+            if (sig.type === 'offer') {
+                if (sig.isScreen) {
+                    remoteScreenExpected[fromId] = true;
+                }
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                for (const c of (meetPendingCandidates[fromId] || [])) {
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                }
+                meetPendingCandidates[fromId] = [];
+
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                socket.emit('meeting_signal', {
+                    to: fromId,
+                    signal: { type: 'answer', sdp: pc.localDescription }
+                });
+            } else if (sig.type === 'answer') {
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                for (const c of (meetPendingCandidates[fromId] || [])) {
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                }
+                meetPendingCandidates[fromId] = [];
+            } else if (sig.type === 'candidate' && sig.candidate) {
+                if (pc.remoteDescription && pc.remoteDescription.type) {
+                    await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
+                } else {
+                    meetPendingCandidates[fromId] = meetPendingCandidates[fromId] || [];
+                    meetPendingCandidates[fromId].push(sig.candidate);
+                }
+            }
+        });
     </script>
 </body>
 </html>
