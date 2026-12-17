@@ -15,7 +15,6 @@
         .teamA { color: #4fc3f7; }
         .teamB { color: #ffb74d; }
 
-        /* Ekran antre senp + bouton Sal Konpetisyon */
         .login-card { text-align: center; max-width: 430px; width: 100%; margin-top: 40px; }
         .competition-trigger-box {
             margin-top: 16px;
@@ -34,7 +33,36 @@
         }
         .btn-competition:hover { opacity: 0.95; }
 
-        /* Modal Sal Konpetisyon */
+        .btn-private {
+            background: linear-gradient(135deg, #7c3aed, #5b21b6);
+            color: #fff;
+            border: 1px solid #c4b5fd;
+            padding: 6px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+        }
+
+        .private-invite-banner {
+            background: rgba(124, 58, 237, 0.25);
+            border: 1px solid #c4b5fd;
+            color: #ede9fe;
+            padding: 8px 10px;
+            border-radius: 7px;
+            font-size: 13px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .room-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -50,7 +78,7 @@
             border: 2px solid #ffeb3b;
             border-radius: 12px;
             padding: 20px;
-            max-width: 420px;
+            max-width: 440px;
             width: 100%;
             text-align: left;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
@@ -102,11 +130,10 @@
             color: #fff59d;
             padding: 6px 10px;
             border-radius: 6px;
-            margin-bottom: 10px;
             display: none;
+            flex: 1;
         }
 
-        /* Chwa mòd antre */
         .mode-group { display: flex; gap: 10px; margin-bottom: 12px; }
         .mode-btn { flex: 1; background: rgba(255,255,255,0.12); border: 2px solid transparent; }
         .mode-btn.active { border-color: #ffeb3b; background: rgba(255, 152, 0, 0.35); }
@@ -126,13 +153,18 @@
             gap: 8px;
         }
 
-        /* Zòn Videyo Jwè yo */
         .video-section {
             background: rgba(0, 0, 0, 0.28);
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 8px;
             padding: 10px;
             margin-bottom: 12px;
+        }
+        .media-mode-tag {
+            text-align: center;
+            font-size: 12px;
+            color: #b2dfdb;
+            margin-bottom: 8px;
         }
         .video-controls {
             display: flex;
@@ -176,7 +208,6 @@
             font-weight: 600;
         }
 
-        /* Tab jwèt la ak oto-zoom */
         .board-wrapper {
             position: relative;
             width: 100%;
@@ -197,7 +228,6 @@
 
         .hand { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 
-        /* Desen vrè Domino ak ti pwen */
         .domino {
             display: inline-flex;
             background: #fdfbf7;
@@ -220,7 +250,6 @@
             border-color: #ffeb3b;
         }
 
-        /* Domino ki poze sou tab la */
         .board-tile { position: absolute; cursor: default; }
         .board-tile.h-normal { flex-direction: row; }
         .board-tile.h-normal .half:first-child { border-right: 2px solid #222; }
@@ -259,7 +288,6 @@
         .player-tag { padding: 5px 10px; border-radius: 5px; background: rgba(255,255,255,0.1); }
         .active-turn { border: 2px solid #ffeb3b; background: rgba(255, 235, 59, 0.2); font-weight: bold; }
 
-        /* Chat */
         .chat-box { display: flex; flex-direction: column; height: 640px; }
         .messages { flex: 1; overflow-y: auto; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 14px; }
         .msg { margin-bottom: 6px; word-wrap: break-word; }
@@ -274,7 +302,6 @@
         .btn-red { background: #c62828; }
         .btn-blue { background: #0277bd; }
 
-        /* Bwat konfimasyon lè yon jwè vle kite tab la */
         .confirm-overlay {
             position: fixed;
             inset: 0;
@@ -310,13 +337,30 @@
             gap: 12px;
             justify-content: center;
         }
+        .mod-actions {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            display: flex;
+            gap: 4px;
+            z-index: 3;
+        }
+        .mod-btn {
+            padding: 3px 7px;
+            font-size: 11px;
+            border-radius: 4px;
+            background: rgba(198, 40, 40, 0.9);
+            color: #fff;
+        }
     </style>
 </head>
 <body>
 
-    <!-- FÒMA SENP ANVAN AN (POU MOUN KI JIS VLE JWE) -->
     <div id="loginScreen" class="card login-card">
         <h2 style="margin-top: 0;">Kerson Domino (2, 3 oswa 4 Jwè)</h2>
+
+        <div id="privateInviteBanner" class="private-invite-banner"></div>
+
         <p>Chwazi si w vle <strong>Jwe</strong> oswa <strong>Asiste</strong> pati a.</p>
         <input type="text" id="username" placeholder="Ekri non ou..." style="margin-bottom: 10px;" onkeypress="if(event.key==='Enter') joinGame()">
 
@@ -340,14 +384,13 @@
         </div>
     </div>
 
-    <!-- MODAL SAL KONPETISYON -->
     <div id="competitionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="compModalTitle">
         <div class="modal-box">
             <div class="modal-header">
                 <h3 id="compModalTitle">🏆 Konpetisyon KersonDomino</h3>
                 <button type="button" class="btn-close-modal" onclick="closeCompetitionModal()">✕</button>
             </div>
-            <p style="margin: 0 0 14px 0; font-size: 13px; color: #d0e5dc;">
+            <p id="compModalDesc" style="margin: 0 0 14px 0; font-size: 13px; color: #d0e5dc;">
                 Ranpli enfòmasyon ou yo epi chwazi si w ap patisipe kòm <strong>Jwè</strong> oswa <strong>Asistan</strong>.
             </p>
 
@@ -383,10 +426,39 @@
         </div>
     </div>
 
-    <!-- EKRAN JWÈT LA -->
+    <div id="privateRoomModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="privModalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="privModalTitle">🔒 Sal Prive Kreye!</h3>
+                <button type="button" class="btn-close-modal" onclick="closePrivateRoomModal()">✕</button>
+            </div>
+            <p id="privateRoomModalDesc" style="margin: 0 0 10px 0; font-size: 13px; color: #d0e5dc;">
+                Pataje lyen sa a ak moun ou vle envite yo (<strong>maksimòm 10 moun</strong>).
+            </p>
+            <div class="form-group">
+                <input type="text" id="privateRoomLinkInput" readonly style="font-size:12px; background:#f8fafc;">
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-blue" onclick="copyPrivateRoomLink()" style="flex:1;">📋 Kopye Lyen an</button>
+                <button type="button" class="btn-green" onclick="enterCreatedPrivateRoom()" style="flex:1;">🚪 Antre nan Sal Prive a</button>
+            </div>
+            <div id="copyFeedback" style="font-size:12px; color:#a7f3d0; margin-top:8px; display:none;">
+                ✅ Lyen an kopye! Ou ka voye l sou WhatsApp oswa imèl.
+            </div>
+        </div>
+    </div>
+
     <div id="gameScreen" class="container" style="display:none;">
         <div class="card">
-            <div id="competitionBadge" class="competition-badge"></div>
+            <div class="room-top-bar">
+                <div id="competitionBadge" class="competition-badge"></div>
+                <button type="button" id="btnCreatePrivateGame" class="btn-private" onclick="requestCreatePrivateRoom(getCurrentGameBaseType())">
+                    🔒 Kreye Sal Prive
+                </button>
+                <button type="button" id="btnCopyActivePrivateGame" class="btn-private" onclick="copyCurrentRoomShareLink()" style="display:none; background:#0277bd; border-color:#7dd3fc;">
+                    📋 Kopye Lyen Sal Prive a
+                </button>
+            </div>
 
             <div class="scoreboard">
                 <span class="teamA">Ekip A: <span id="scoreA">0</span> / 200</span>
@@ -399,6 +471,9 @@
             </div>
 
             <div class="video-section">
+                <div class="media-mode-tag" id="mediaModeBanner">
+                    🔗 Mòd P2P (2–4 Jwè sèlman) | Asistan yo resevwa flux via SFU
+                </div>
                 <div class="video-controls">
                     <button id="btnStartCall" class="btn-green" onclick="enableVideoCall()">📹 Louvri Kamera & Mikwo</button>
                     <button id="btnToggleCam" class="btn-blue" onclick="toggleCamera()" style="display:none;">🎥 Kamera: ON</button>
@@ -410,6 +485,7 @@
                         <span class="video-label">Ou menm</span>
                     </div>
                 </div>
+                <div id="sfuAudioContainer" style="display:none;"></div>
             </div>
 
             <div id="statusBar" style="text-align: center; margin-bottom: 8px; font-size: 16px;">Ap tann jwè yo...</div>
@@ -454,18 +530,28 @@
         </div>
     </div>
 
-    <!-- SAL RANKONT & PREZANTASYON -->
     <div id="meetingScreen" class="container" style="display:none;">
         <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                <h2 style="margin:0; color:#4fc3f7;">📹 Sal Rankont & Prezantasyon</h2>
-                <span id="meetingUserBadge" style="font-size:13px; background:rgba(255,255,255,0.12); padding:5px 10px; border-radius:6px;"></span>
+            <div class="room-top-bar">
+                <h2 style="margin:0; color:#4fc3f7;" id="meetingRoomTitle">📹 Sal Rankont & Prezantasyon</h2>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <span id="meetingUserBadge" style="font-size:13px; background:rgba(255,255,255,0.12); padding:5px 10px; border-radius:6px;"></span>
+                    <button type="button" id="btnCreatePrivateMeeting" class="btn-private" onclick="requestCreatePrivateRoom('meeting')">
+                        🔒 Kreye Sal Prive
+                    </button>
+                    <button type="button" id="btnCopyActivePrivateMeeting" class="btn-private" onclick="copyCurrentMeetingShareLink()" style="display:none; background:#0277bd; border-color:#7dd3fc;">
+                        📋 Kopye Lyen Sal Prive a
+                    </button>
+                </div>
+            </div>
+
+            <div style="font-size:12px; color:#ffe082; background:rgba(255,193,7,0.12); border:1px solid rgba(255,202,40,0.35); padding:6px 10px; border-radius:6px; margin-bottom:10px;">
+                🎥 Limit kamera: <strong>2 moun sèlman</strong> ka ouvri kamera alafwa (moun k ap prezante a + 1 lòt moun ki gen kesyon oswa sijesyon).
             </div>
 
             <div class="video-controls" style="margin-bottom:12px;">
-                <button id="btnMeetMedia" class="btn-green" onclick="startMeetingMedia()">🎥 Louvri Kamera & Mikwo</button>
-                <button id="btnMeetCam" class="btn-blue" onclick="toggleMeetingCam()" style="display:none;">🎥 Kamera: ON</button>
-                <button id="btnMeetMic" class="btn-blue" onclick="toggleMeetingMic()" style="display:none;">🎤 Mikwo: ON</button>
+                <button id="btnMeetCamToggle" class="btn-green" onclick="toggleMeetingCamera()">🎥 Ouvri Kamera Mwen</button>
+                <button id="btnMeetMic" class="btn-blue" onclick="toggleMeetingMic()">🎤 Mikwo: ON</button>
                 <button id="btnShareScreen" style="background:#8e24aa;" onclick="toggleScreenShare()">🖥️ Prezante Ekran Mwen</button>
             </div>
 
@@ -483,7 +569,7 @@
             <div class="video-grid" id="meetingVideoGrid">
                 <div class="video-box self" id="meetSelfBox" style="display:none;">
                     <video id="meet-self-video" autoplay muted playsinline></video>
-                    <span class="video-label">Ou menm</span>
+                    <span class="video-label" id="meetSelfLabel">Ou menm</span>
                 </div>
             </div>
         </div>
@@ -492,20 +578,136 @@
             <h3 style="margin-top: 0;">Chat Sal Rankont</h3>
             <div class="messages" id="meetingMessages"></div>
             <div class="chat-input">
-                <input type="text" id="meetingChatInput" placeholder="Ekri yon mesaj nan rankont lan..." onkeypress="if(event.key==='Enter') sendMeetingChat()">
+                <input type="text" id="meetingChatInput" placeholder="Ekri yon mesaj oswa kesyon..." onkeypress="if(event.key==='Enter') sendMeetingChat()">
                 <button onclick="sendMeetingChat()">Voye</button>
             </div>
         </div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
     <script>
         const socket = io();
         let currentState = null;
         let currentRoom = 'casual';
+        let currentMeetingRoom = 'meeting';
         let selectedMode = 'play';
         let pendingLeaveMode = null;
         let activeParticipant = null;
+
+        let invitedRoomFromUrl = null;
+        let pendingCreatedPrivateRoom = null;
+
+        (function detectInviteLink() {
+            const params = new URLSearchParams(window.location.search);
+            const r = params.get('room');
+            if (!r) return;
+            invitedRoomFromUrl = r;
+            const banner = document.getElementById('privateInviteBanner');
+            if (!banner) return;
+
+            if (r.startsWith('competition__priv__')) {
+                banner.style.display = 'block';
+                banner.innerText = '🔒 Ou envite nan yon Sal Konpetisyon Prive (max 10 moun). Klike sou "Konpetisyon KersonDomino" pou antre.';
+                openCompetitionModal();
+            } else if (r.startsWith('meeting__priv__')) {
+                banner.style.display = 'block';
+                banner.innerText = '🔒 Ou envite nan yon Sal Rankont & Prezantasyon Prive (max 10 moun). Ekri non w epi klike "Sal Rankont & Prezantasyon".';
+            } else if (r.startsWith('casual__priv__')) {
+                banner.style.display = 'block';
+                banner.innerText = '🔒 Ou envite nan yon Sal Domino Prive (max 10 moun). Ekri non w epi klike "Antre nan Sal la".';
+            }
+        })();
+
+        function getBaseRoomType(rk) {
+            return String(rk || 'casual').split('__priv__')[0];
+        }
+
+        function getCurrentGameBaseType() {
+            return getBaseRoomType(currentRoom) === 'competition' ? 'competition' : 'casual';
+        }
+
+        function buildRoomShareUrl(roomKey) {
+            const url = new URL(window.location.href);
+            url.search = '';
+            url.searchParams.set('room', roomKey);
+            return url.toString();
+        }
+
+        function requestCreatePrivateRoom(baseType) {
+            socket.emit('create_private_room', { baseType });
+        }
+
+        socket.on('privateRoomCreated', (data) => {
+            if (!data || !data.roomKey) return;
+            pendingCreatedPrivateRoom = data;
+            const shareUrl = buildRoomShareUrl(data.roomKey);
+            document.getElementById('privateRoomLinkInput').value = shareUrl;
+            document.getElementById('copyFeedback').style.display = 'none';
+            const typeLabel = data.baseType === 'competition'
+                ? 'Sal Konpetisyon Prive'
+                : (data.baseType === 'meeting' ? 'Sal Rankont Prive' : 'Sal Lib Prive');
+            document.getElementById('privateRoomModalDesc').innerHTML =
+                `<strong>${typeLabel}</strong> kreye! Pataje lyen sa a ak moun ou vle envite yo (<strong>maksimòm ${data.maxUsers || 10} moun</strong>).`;
+            document.getElementById('privateRoomModal').style.display = 'flex';
+        });
+
+        function closePrivateRoomModal() {
+            document.getElementById('privateRoomModal').style.display = 'none';
+        }
+
+        function copyTextToClipboard(text, showFeedback = false) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    if (showFeedback) {
+                        const fb = document.getElementById('copyFeedback');
+                        if (fb) fb.style.display = 'block';
+                    } else {
+                        alert('✅ Lyen sal prive a kopye!');
+                    }
+                }).catch(() => prompt("Kopye lyen sa a:", text));
+            } else {
+                prompt("Kopye lyen sa a:", text);
+            }
+        }
+
+        function copyPrivateRoomLink() {
+            const val = document.getElementById('privateRoomLinkInput').value;
+            copyTextToClipboard(val, true);
+        }
+
+        function copyCurrentRoomShareLink() {
+            copyTextToClipboard(buildRoomShareUrl(currentRoom), false);
+        }
+
+        function copyCurrentMeetingShareLink() {
+            copyTextToClipboard(buildRoomShareUrl(currentMeetingRoom), false);
+        }
+
+        function enterCreatedPrivateRoom() {
+            if (!pendingCreatedPrivateRoom) return;
+            const { roomKey, baseType } = pendingCreatedPrivateRoom;
+            closePrivateRoomModal();
+
+            if (baseType === 'meeting') {
+                const displayName = (activeParticipant && activeParticipant.name)
+                    || document.getElementById('username').value.trim()
+                    || 'Patisipan';
+                joinMeetingRoom(roomKey, displayName);
+            } else {
+                const payload = {
+                    ...(activeParticipant || {}),
+                    room: roomKey,
+                    isCompetition: (baseType === 'competition'),
+                    mode: selectedMode
+                };
+                if (!payload.name) {
+                    payload.name = document.getElementById('username').value.trim() || 'Jwè';
+                }
+                socket.emit('join', payload);
+                enterGameScreen(payload);
+            }
+        }
 
         function selectMode(mode, context = 'simple') {
             selectedMode = mode;
@@ -522,6 +724,10 @@
             clearCompError();
             document.getElementById('btnCompPlay').classList.toggle('active', selectedMode === 'play');
             document.getElementById('btnCompSpectate').classList.toggle('active', selectedMode === 'spectate');
+            const isPrivComp = invitedRoomFromUrl && invitedRoomFromUrl.startsWith('competition__priv__');
+            document.getElementById('compModalTitle').innerText = isPrivComp
+                ? '🔒 Konpetisyon Prive (Max 10)'
+                : '🏆 Konpetisyon KersonDomino';
             document.getElementById('competitionModal').style.display = 'flex';
         }
 
@@ -545,27 +751,35 @@
         function enterGameScreen(payload) {
             currentRoom = payload.room || 'casual';
             activeParticipant = payload;
+            const isPriv = currentRoom.includes('__priv__');
+            const base = getBaseRoomType(currentRoom);
+
             document.getElementById('competitionModal').style.display = 'none';
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('meetingScreen').style.display = 'none';
             document.getElementById('gameScreen').style.display = 'grid';
 
             const badge = document.getElementById('competitionBadge');
-            if (currentRoom === 'competition') {
-                badge.style.display = 'block';
-                badge.innerText = `🏆 SAL KONPETISYON — ${payload.name} | Kontak: ${payload.contact}`;
+            badge.style.display = 'block';
+            if (base === 'competition') {
+                badge.innerText = `${isPriv ? '🔒 SAL KONPETISYON PRIVE' : '🏆 SAL KONPETISYON'} — ${payload.name} | Kontak: ${payload.contact || ''}`;
             } else {
-                badge.style.display = 'block';
-                badge.innerText = `🎮 SAL LIB — ${payload.name || 'Envite'}`;
+                badge.innerText = `${isPriv ? '🔒 SAL LIB PRIVE' : '🎮 SAL LIB'} — ${payload.name || 'Envite'}`;
             }
+
+            document.getElementById('btnCopyActivePrivateGame').style.display = isPriv ? 'inline-block' : 'none';
+            document.getElementById('btnCreatePrivateGame').style.display = isPriv ? 'none' : 'inline-block';
 
             if (currentState) renderGeometricBoard(currentState.board);
         }
 
         function joinGame() {
             const name = document.getElementById('username').value.trim();
+            const targetRoom = (invitedRoomFromUrl && invitedRoomFromUrl.startsWith('casual__priv__'))
+                ? invitedRoomFromUrl
+                : 'casual';
             const payload = {
-                room: 'casual',
+                room: targetRoom,
                 name: name,
                 mode: selectedMode,
                 isCompetition: false
@@ -604,9 +818,12 @@
 
             clearCompError();
             const fullName = `${firstName} ${lastName}`;
+            const targetRoom = (invitedRoomFromUrl && invitedRoomFromUrl.startsWith('competition__priv__'))
+                ? invitedRoomFromUrl
+                : 'competition';
 
             const payload = {
-                room: 'competition',
+                room: targetRoom,
                 name: fullName,
                 firstName: firstName,
                 lastName: lastName,
@@ -654,13 +871,7 @@
         }
 
         const PIP_POSITIONS = {
-            0: [],
-            1: [5],
-            2: [1, 9],
-            3: [1, 5, 9],
-            4: [1, 3, 7, 9],
-            5: [1, 3, 5, 7, 9],
-            6: [1, 3, 4, 6, 7, 9]
+            0: [], 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9]
         };
 
         function createHalfHTML(val, isHorizontal) {
@@ -705,40 +916,26 @@
         }
 
         function computeStep(anchor, tile, dir, isLeftBranch) {
-            const LONG = 68;
-            const SHORT = 34;
-            const GAP = 2;
+            const LONG = 68, SHORT = 34, GAP = 2;
             const isD = tile[0] === tile[1];
             let x, y, w, h, orient, isHoriz;
 
             if (dir === 'R') {
-                w = isD ? SHORT : LONG;
-                h = isD ? LONG : SHORT;
-                x = anchor.x + anchor.w + GAP;
-                y = anchor.y + (anchor.h - h) / 2;
-                orient = isD ? 'v-normal' : (isLeftBranch ? 'h-reverse' : 'h-normal');
-                isHoriz = !isD;
+                w = isD ? SHORT : LONG; h = isD ? LONG : SHORT;
+                x = anchor.x + anchor.w + GAP; y = anchor.y + (anchor.h - h) / 2;
+                orient = isD ? 'v-normal' : (isLeftBranch ? 'h-reverse' : 'h-normal'); isHoriz = !isD;
             } else if (dir === 'L') {
-                w = isD ? SHORT : LONG;
-                h = isD ? LONG : SHORT;
-                x = anchor.x - w - GAP;
-                y = anchor.y + (anchor.h - h) / 2;
-                orient = isD ? 'v-normal' : (isLeftBranch ? 'h-normal' : 'h-reverse');
-                isHoriz = !isD;
+                w = isD ? SHORT : LONG; h = isD ? LONG : SHORT;
+                x = anchor.x - w - GAP; y = anchor.y + (anchor.h - h) / 2;
+                orient = isD ? 'v-normal' : (isLeftBranch ? 'h-normal' : 'h-reverse'); isHoriz = !isD;
             } else if (dir === 'D') {
-                w = isD ? LONG : SHORT;
-                h = isD ? SHORT : LONG;
-                x = anchor.x + (anchor.w - w) / 2;
-                y = anchor.y + anchor.h + GAP;
-                orient = isD ? 'h-normal' : (isLeftBranch ? 'v-reverse' : 'v-normal');
-                isHoriz = isD;
+                w = isD ? LONG : SHORT; h = isD ? SHORT : LONG;
+                x = anchor.x + (anchor.w - w) / 2; y = anchor.y + anchor.h + GAP;
+                orient = isD ? 'h-normal' : (isLeftBranch ? 'v-reverse' : 'v-normal'); isHoriz = isD;
             } else {
-                w = isD ? LONG : SHORT;
-                h = isD ? SHORT : LONG;
-                x = anchor.x + (anchor.w - w) / 2;
-                y = anchor.y - h - GAP;
-                orient = isD ? 'h-normal' : (isLeftBranch ? 'v-normal' : 'v-reverse');
-                isHoriz = isD;
+                w = isD ? LONG : SHORT; h = isD ? SHORT : LONG;
+                x = anchor.x + (anchor.w - w) / 2; y = anchor.y - h - GAP;
+                orient = isD ? 'h-normal' : (isLeftBranch ? 'v-normal' : 'v-reverse'); isHoriz = isD;
             }
             return { tile, x, y, w, h, orient, isHorizontal: isHoriz };
         }
@@ -750,9 +947,7 @@
             if (!rawBoard || rawBoard.length === 0) return;
 
             const board = rawBoard.map(item => Array.isArray(item) ? item : item.tile);
-
-            const LONG = 68;
-            const SHORT = 34;
+            const LONG = 68, SHORT = 34;
             const W = wrapper.clientWidth || 650;
             const H = wrapper.clientHeight || 350;
 
@@ -762,34 +957,18 @@
             const placed = new Array(board.length);
             const cTile = board[centerIdx];
             const cIsDouble = cTile[0] === cTile[1];
-            const cW = cIsDouble ? SHORT : LONG;
-            const cH = cIsDouble ? LONG : SHORT;
-
             placed[centerIdx] = {
-                tile: cTile,
-                x: 0,
-                y: 0,
-                w: cW,
-                h: cH,
-                orient: cIsDouble ? 'v-normal' : 'h-normal',
-                isHorizontal: !cIsDouble
+                tile: cTile, x: 0, y: 0,
+                w: cIsDouble ? SHORT : LONG, h: cIsDouble ? LONG : SHORT,
+                orient: cIsDouble ? 'v-normal' : 'h-normal', isHorizontal: !cIsDouble
             };
 
             const seed = (cTile[0] * 7 + cTile[1] * 3 + board.length % 2) % 4;
-            const TURN_ORDER = {
-                'R': ['D', 'U'],
-                'D': ['L', 'R'],
-                'L': ['U', 'D'],
-                'U': ['R', 'L']
-            };
+            const TURN_ORDER = { 'R': ['D', 'U'], 'D': ['L', 'R'], 'L': ['U', 'D'], 'U': ['R', 'L'] };
 
-            let dirR = 'R';
-            let stepsR = 0;
+            let dirR = 'R', stepsR = 0;
             for (let i = centerIdx + 1; i < board.length; i++) {
-                const prev = placed[i - 1];
-                const t = board[i];
-                const isD = t[0] === t[1];
-
+                const prev = placed[i - 1], t = board[i], isD = t[0] === t[1];
                 const limitR = (seed === 1) ? 2 : (seed === 2 ? 4 : 3);
                 let candidates = [dirR, ...TURN_ORDER[dirR]];
                 if (stepsR >= limitR || (isD && stepsR >= 2 && seed !== 0)) {
@@ -797,31 +976,20 @@
                     const preferredTurn = (seed === 2 && i % 2 === 0) ? turns[1] : turns[0];
                     candidates = [preferredTurn, dirR, turns[0], turns[1]];
                 }
-
-                let chosen = null;
-                let chosenDir = dirR;
+                let chosen = null, chosenDir = dirR;
                 for (const d of candidates) {
                     const box = computeStep(prev, t, d, false);
-                    if (!overlaps(box, placed)) {
-                        chosen = box;
-                        chosenDir = d;
-                        break;
-                    }
+                    if (!overlaps(box, placed)) { chosen = box; chosenDir = d; break; }
                 }
                 if (!chosen) chosen = computeStep(prev, t, dirR, false);
-
                 stepsR = (chosenDir === dirR) ? stepsR + 1 : 1;
                 dirR = chosenDir;
                 placed[i] = chosen;
             }
 
-            let dirL = 'L';
-            let stepsL = 0;
+            let dirL = 'L', stepsL = 0;
             for (let i = centerIdx - 1; i >= 0; i--) {
-                const next = placed[i + 1];
-                const t = board[i];
-                const isD = t[0] === t[1];
-
+                const next = placed[i + 1], t = board[i], isD = t[0] === t[1];
                 const limitL = (seed === 3) ? 2 : (seed === 1 ? 4 : 3);
                 let candidates = [dirL, ...TURN_ORDER[dirL]];
                 if (stepsL >= limitL || (isD && stepsL >= 2 && seed !== 2)) {
@@ -829,19 +997,12 @@
                     const preferredTurn = (seed === 3 && i % 2 === 1) ? turns[1] : turns[0];
                     candidates = [preferredTurn, dirL, turns[0], turns[1]];
                 }
-
-                let chosen = null;
-                let chosenDir = dirL;
+                let chosen = null, chosenDir = dirL;
                 for (const d of candidates) {
                     const box = computeStep(next, t, d, true);
-                    if (!overlaps(box, placed)) {
-                        chosen = box;
-                        chosenDir = d;
-                        break;
-                    }
+                    if (!overlaps(box, placed)) { chosen = box; chosenDir = d; break; }
                 }
                 if (!chosen) chosen = computeStep(next, t, dirL, true);
-
                 stepsL = (chosenDir === dirL) ? stepsL + 1 : 1;
                 dirL = chosenDir;
                 placed[i] = chosen;
@@ -859,28 +1020,17 @@
                 const el = document.createElement('div');
                 const isEnd = (idx === 0 || idx === placed.length - 1);
                 el.className = `domino board-tile ${p.orient} ${isEnd ? 'open-end' : ''}`;
-                el.style.left = `${p.x}px`;
-                el.style.top = `${p.y}px`;
-                el.style.width = `${p.w}px`;
-                el.style.height = `${p.h}px`;
-
+                el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+                el.style.width = `${p.w}px`; el.style.height = `${p.h}px`;
                 el.appendChild(createHalfHTML(p.tile[0], p.isHorizontal));
                 el.appendChild(createHalfHTML(p.tile[1], p.isHorizontal));
                 canvas.appendChild(el);
             });
 
-            const chainW = maxX - minX;
-            const chainH = maxY - minY;
-            const pad = 32;
-            const scaleX = (W - pad) / chainW;
-            const scaleY = (H - pad) / chainH;
-            const scale = Math.min(1, scaleX, scaleY);
-
-            const chainCenterX = minX + chainW / 2;
-            const chainCenterY = minY + chainH / 2;
-            const offsetX = (W / 2) - chainCenterX * scale;
-            const offsetY = (H / 2) - chainCenterY * scale;
-
+            const chainW = maxX - minX, chainH = maxY - minY, pad = 32;
+            const scale = Math.min(1, (W - pad) / chainW, (H - pad) / chainH);
+            const offsetX = (W / 2) - (minX + chainW / 2) * scale;
+            const offsetY = (H / 2) - (minY + chainH / 2) * scale;
             canvas.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
         }
 
@@ -888,7 +1038,400 @@
             socket.emit('start_game', { room: currentRoom });
         }
 
-        socket.on('gameState', (state) => {
+        let rtcConfig = {
+            iceServers: [
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:stun1.l.google.com:19302" }
+            ]
+        };
+        let turnLoaded = false;
+        let localStream = null;
+        let camOn = true;
+        let micOn = true;
+        const peerConnections = {};
+        const pendingCandidates = {};
+
+        let livekitRoom = null;
+        let livekitRolePublished = false;
+
+        async function loadTurnServers() {
+            if (turnLoaded) return rtcConfig;
+            try {
+                const res = await fetch("/turn-config");
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+                        rtcConfig = { iceServers: data.iceServers };
+                        turnLoaded = true;
+                    }
+                }
+            } catch (err) {
+                console.warn("STUN sèlman:", err);
+            }
+            return rtcConfig;
+        }
+
+        function closeAllP2PConnections() {
+            for (const [peerId, pc] of Object.entries(peerConnections)) {
+                try { pc.close(); } catch (_) {}
+                delete peerConnections[peerId];
+                delete pendingCandidates[peerId];
+                const box = document.getElementById(`remote-box-${peerId}`);
+                if (box) box.remove();
+            }
+        }
+
+        function pruneP2PConnectionsToActivePlayers(activePlayerIdsSet) {
+            for (const peerId of Object.keys(peerConnections)) {
+                if (!activePlayerIdsSet.has(peerId)) {
+                    try { peerConnections[peerId].close(); } catch (_) {}
+                    delete peerConnections[peerId];
+                    delete pendingCandidates[peerId];
+                    const box = document.getElementById(`remote-box-${peerId}`);
+                    if (box) box.remove();
+                }
+            }
+        }
+
+        function clearSFURemoteElements() {
+            document.querySelectorAll('[id^="sfu-box-"]').forEach(el => el.remove());
+            const audioBox = document.getElementById('sfuAudioContainer');
+            if (audioBox) audioBox.innerHTML = '';
+        }
+
+        async function disconnectLiveKitSFU() {
+            if (livekitRoom) {
+                try { await livekitRoom.disconnect(); } catch (_) {}
+                livekitRoom = null;
+            }
+            livekitRolePublished = false;
+            clearSFURemoteElements();
+        }
+
+        function attachSFUTrack(track, participant) {
+            if (!currentState || currentState.role === 'player') return;
+            const pid = participant?.identity || 'jwè';
+            const pname = participant?.name || 'Jwè';
+
+            if (track.kind === 'video') {
+                const grid = document.getElementById('videoGrid');
+                if (!grid) return;
+                let box = document.getElementById(`sfu-box-${pid}`);
+                if (!box) {
+                    box = document.createElement('div');
+                    box.id = `sfu-box-${pid}`;
+                    box.className = 'video-box';
+                    const lbl = document.createElement('span');
+                    lbl.className = 'video-label';
+                    lbl.innerText = `${pname} (SFU)`;
+                    box.appendChild(lbl);
+                    grid.appendChild(box);
+                }
+                const el = track.attach();
+                el.autoplay = true;
+                el.playsInline = true;
+                box.insertBefore(el, box.firstChild);
+            } else if (track.kind === 'audio') {
+                const audioBox = document.getElementById('sfuAudioContainer');
+                if (!audioBox) return;
+                const audioEl = track.attach();
+                audioEl.autoplay = true;
+                audioBox.appendChild(audioEl);
+            }
+        }
+
+        function detachSFUTrack(track, participant) {
+            track.detach().forEach(el => el.remove());
+            const pid = participant?.identity;
+            if (pid && track.kind === 'video') {
+                const box = document.getElementById(`sfu-box-${pid}`);
+                if (box) box.remove();
+            }
+        }
+
+        async function connectLiveKitSFU(shouldPublish) {
+            if (!window.LivekitClient || !socket.id) return;
+            if (livekitRoom && livekitRolePublished === shouldPublish) {
+                if (shouldPublish && localStream) {
+                    await publishLocalTracksToSFU();
+                }
+                return;
+            }
+
+            await disconnectLiveKitSFU();
+
+            try {
+                const res = await fetch('/sfu-token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sid: socket.id, room: currentRoom })
+                });
+                const info = await res.json();
+                if (!res.ok || !info.configured || !info.token || !info.url) {
+                    console.warn("LiveKit SFU pa disponib:", info.error || res.status);
+                    return;
+                }
+
+                const lk = window.LivekitClient;
+                const room = new lk.Room({
+                    adaptiveStream: true,
+                    dynacast: true
+                });
+
+                room.on(lk.RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+                    attachSFUTrack(track, participant);
+                });
+                room.on(lk.RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {
+                    detachSFUTrack(track, participant);
+                });
+                room.on(lk.RoomEvent.ParticipantDisconnected, (participant) => {
+                    const box = document.getElementById(`sfu-box-${participant.identity}`);
+                    if (box) box.remove();
+                });
+
+                await room.connect(info.url, info.token);
+                livekitRoom = room;
+                livekitRolePublished = shouldPublish;
+
+                if (!shouldPublish) {
+                    room.remoteParticipants.forEach((participant) => {
+                        participant.trackPublications.forEach((pub) => {
+                            if (pub.isSubscribed && pub.track) {
+                                attachSFUTrack(pub.track, participant);
+                            }
+                        });
+                    });
+                } else if (localStream) {
+                    await publishLocalTracksToSFU();
+                }
+            } catch (err) {
+                console.warn("Erè koneksyon LiveKit SFU:", err);
+            }
+        }
+
+        async function publishLocalTracksToSFU() {
+            if (!livekitRoom || !localStream || !livekitRolePublished) return;
+            const existingPubs = Array.from(livekitRoom.localParticipant.trackPublications.values());
+            const publishedIds = new Set(existingPubs.map(p => p.track?.mediaStreamTrack?.id).filter(Boolean));
+
+            for (const track of localStream.getTracks()) {
+                if (!publishedIds.has(track.id)) {
+                    try {
+                        await livekitRoom.localParticipant.publishTrack(track);
+                    } catch (e) {
+                        console.warn("Erè piblikasyon SFU:", e);
+                    }
+                }
+            }
+        }
+
+        async function createDominoPeerConnection(peerId, isInitiator) {
+            const activeIds = new Set((currentState?.p2pPeerIds) || []);
+            if (!currentState || currentState.role !== 'player' || !activeIds.has(peerId)) {
+                return null;
+            }
+
+            await loadTurnServers();
+            if (peerConnections[peerId]) return peerConnections[peerId];
+
+            const pc = new RTCPeerConnection(rtcConfig);
+            peerConnections[peerId] = pc;
+            pendingCandidates[peerId] = [];
+
+            if (localStream) {
+                localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+            }
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit("webrtc_signal", {
+                        to: peerId,
+                        signal: { type: "candidate", candidate: event.candidate }
+                    });
+                }
+            };
+
+            pc.ontrack = (event) => {
+                const grid = document.getElementById("videoGrid");
+                if (!grid) return;
+                let vid = document.getElementById(`remote-video-${peerId}`);
+                if (!vid) {
+                    const box = document.createElement("div");
+                    box.id = `remote-box-${peerId}`;
+                    box.className = "video-box";
+                    vid = document.createElement("video");
+                    vid.id = `remote-video-${peerId}`;
+                    vid.autoplay = true;
+                    vid.playsInline = true;
+                    const lbl = document.createElement("span");
+                    lbl.className = "video-label";
+                    const pObj = (currentState?.playersInfo || []).find(p => p.id === peerId);
+                    lbl.innerText = pObj ? `${pObj.name} (P2P)` : "Jwè (P2P)";
+                    box.appendChild(vid);
+                    box.appendChild(lbl);
+                    grid.appendChild(box);
+                }
+                if (event.streams && event.streams[0]) {
+                    vid.srcObject = event.streams[0];
+                }
+            };
+
+            if (isInitiator) {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                socket.emit("webrtc_signal", {
+                    to: peerId,
+                    signal: { type: "offer", sdp: pc.localDescription }
+                });
+            }
+
+            return pc;
+        }
+
+        async function connectToActivePlayersP2P(playersInfo) {
+            if (!currentState || currentState.role !== 'player') {
+                closeAllP2PConnections();
+                return;
+            }
+            const activeIds = new Set((playersInfo || []).map(p => p.id).filter(Boolean));
+            pruneP2PConnectionsToActivePlayers(activeIds);
+
+            if (!localStream || !Array.isArray(playersInfo)) return;
+            for (const p of playersInfo) {
+                if (p.id && p.id !== socket.id && !peerConnections[p.id]) {
+                    const shouldInitiate = socket.id > p.id;
+                    await createDominoPeerConnection(p.id, shouldInitiate);
+                }
+            }
+        }
+
+        async function syncMediaArchitecture(state) {
+            const banner = document.getElementById("mediaModeBanner");
+            const btnStartCall = document.getElementById("btnStartCall");
+            const btnCam = document.getElementById("btnToggleCam");
+            const btnMic = document.getElementById("btnToggleMic");
+
+            if (state.role === 'player') {
+                clearSFURemoteElements();
+                if (banner) {
+                    banner.innerText = state.sfuEnabled
+                        ? "🔗 Mòd P2P (2–4 Jwè) + 📡 SFU LiveKit (Voye 1 kopi bay asistan yo)"
+                        : "🔗 Mòd P2P (2–4 Jwè sèlman) — Mete LIVEKIT_URL sou Render pou SFU";
+                }
+                if (!localStream) btnStartCall.style.display = "inline-block";
+                if (state.sfuEnabled && localStream) {
+                    await connectLiveKitSFU(true);
+                }
+            } else {
+                closeAllP2PConnections();
+                btnStartCall.style.display = "none";
+                btnCam.style.display = "none";
+                btnMic.style.display = "none";
+                if (banner) {
+                    banner.innerText = state.sfuEnabled
+                        ? "📡 Mòd SFU LiveKit (Asistan) — Pa gen P2P ak jwè yo"
+                        : "📡 Mòd SFU (Asistan) — Pa gen P2P (LIVEKIT_URL poko mete sou Render)";
+                }
+                if (state.sfuEnabled) {
+                    await connectLiveKitSFU(false);
+                }
+            }
+        }
+
+        async function startLocalMedia() {
+            if (!currentState || currentState.role !== 'player') {
+                alert("Se jwè aktif yo (2 a 4) sèlman ki ouvri kamera P2P sou tab la. Asistan yo itilize SFU.");
+                return null;
+            }
+            await loadTurnServers();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert("Navigatè a pa sipòte kamera oswa sit la pa louvri an HTTPS.");
+                return null;
+            }
+            if (!localStream) {
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                    const selfBox = document.getElementById("selfVideoBox");
+                    const selfVideo = document.getElementById("self-video");
+                    selfBox.style.display = "flex";
+                    selfVideo.srcObject = localStream;
+
+                    document.getElementById("btnStartCall").style.display = "none";
+                    document.getElementById("btnToggleCam").style.display = "inline-block";
+                    document.getElementById("btnToggleMic").style.display = "inline-block";
+
+                    if (currentState?.sfuEnabled) {
+                        await connectLiveKitSFU(true);
+                    }
+                } catch (err) {
+                    console.error("Erè kamera:", err);
+                    alert("Ou dwe bay pèmisyon pou kamera ak mikwo a nan navigatè a.");
+                    return null;
+                }
+            }
+            return localStream;
+        }
+
+        function toggleCamera() {
+            if (!localStream) return;
+            camOn = !camOn;
+            localStream.getVideoTracks().forEach(track => { track.enabled = camOn; });
+            document.getElementById("btnToggleCam").innerText = camOn ? "🎥 Kamera: ON" : "🎥 Kamera: OFF";
+        }
+
+        function toggleMic() {
+            if (!localStream) return;
+            micOn = !micOn;
+            localStream.getAudioTracks().forEach(track => { track.enabled = micOn; });
+            document.getElementById("btnToggleMic").innerText = micOn ? "🎤 Mikwo: ON" : "🎤 Mikwo: OFF";
+        }
+
+        async function enableVideoCall() {
+            const stream = await startLocalMedia();
+            if (stream && currentState && currentState.role === 'player') {
+                await connectToActivePlayersP2P(currentState.playersInfo);
+            }
+        }
+
+        socket.on("webrtc_signal", async (data) => {
+            if (!currentState || currentState.role !== 'player') return;
+            const fromId = data.from;
+            const sig = data.signal;
+            const activeIds = new Set((currentState.p2pPeerIds) || []);
+            if (!fromId || !sig || !activeIds.has(fromId)) return;
+
+            const pc = await createDominoPeerConnection(fromId, false);
+            if (!pc) return;
+
+            if (sig.type === "offer") {
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                for (const c of (pendingCandidates[fromId] || [])) {
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                }
+                pendingCandidates[fromId] = [];
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                socket.emit("webrtc_signal", {
+                    to: fromId,
+                    signal: { type: "answer", sdp: pc.localDescription }
+                });
+            } else if (sig.type === "answer") {
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                for (const c of (pendingCandidates[fromId] || [])) {
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                }
+                pendingCandidates[fromId] = [];
+            } else if (sig.type === "candidate" && sig.candidate) {
+                if (pc.remoteDescription && pc.remoteDescription.type) {
+                    await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
+                } else {
+                    pendingCandidates[fromId] = pendingCandidates[fromId] || [];
+                    pendingCandidates[fromId].push(sig.candidate);
+                }
+            }
+        });
+
+        socket.on('gameState', async (state) => {
             if (state.room && state.room !== currentRoom) return;
             currentState = state;
             document.getElementById('scoreA').innerText = state.scores.teamA;
@@ -908,7 +1451,7 @@
                 btnSwitchRole.onclick = () => switchMyRole('spectate');
             } else if (state.role === 'spectator') {
                 queueBanner.style.display = 'flex';
-                queueBannerText.innerText = `👀 W ap asiste pati a kòm espektatè.`;
+                queueBannerText.innerText = `👀 W ap asiste pati a kòm espektatè (SFU).`;
                 btnSwitchRole.innerText = (!state.gameStarted && state.playerCount < state.maxPlayers)
                     ? '🎮 Antre Jwe Kounye a'
                     : '⏳ Antre nan Lis Atant';
@@ -918,9 +1461,13 @@
                 queueBanner.style.display = 'none';
             }
 
+            const capText = state.isPrivate && state.maxUsers
+                ? ` | Sal Prive: ${state.totalUsers}/${state.maxUsers}`
+                : '';
+
             document.getElementById('statusBar').innerHTML = state.gameStarted
-                ? `Pati ak <strong>${state.playerCount}</strong> jwè | Tou pa: <strong style="color:#ffeb3b;">${state.currentTurn}</strong> | Pwent lib: <strong>${state.leftEnd ?? '-'}</strong> ak <strong>${state.rightEnd ?? '-'}</strong>`
-                : `Jwè disponib: <strong>${state.playerCount}</strong> (2, 3 oswa 4 jwè ka jwe)...`;
+                ? `Pati ak <strong>${state.playerCount}</strong> jwè | Tou pa: <strong style="color:#ffeb3b;">${state.currentTurn}</strong> | Pwent lib: <strong>${state.leftEnd ?? '-'}</strong> ak <strong>${state.rightEnd ?? '-'}</strong>${capText}`
+                : `Jwè disponib: <strong>${state.playerCount}</strong> (2, 3 oswa 4 jwè ka jwe)...${capText}`;
 
             const btnStart = document.getElementById('btnStartGame');
             if (state.canStart && state.role === 'player') {
@@ -952,8 +1499,9 @@
                 document.getElementById('playerControls').style.display = 'none';
             }
 
-            if (localStream && state.playersInfo && typeof connectToAllPeers === 'function') {
-                connectToAllPeers(state.playersInfo);
+            await syncMediaArchitecture(state);
+            if (state.role === 'player') {
+                await connectToActivePlayersP2P(state.playersInfo);
             }
         });
 
@@ -1014,195 +1562,19 @@
             alert(msg);
         });
 
-        // ================= SISTÈM APÈL VIDEYO (WEBRTC) =================
-        let rtcConfig = {
-            iceServers: [
-                { urls: "stun:stun.l.google.com:19302" },
-                { urls: "stun:stun1.l.google.com:19302" }
-            ]
-        };
-        let turnLoaded = false;
-
-        async function loadTurnServers() {
-            if (turnLoaded) return rtcConfig;
-            try {
-                const res = await fetch("/turn-config");
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
-                        rtcConfig = { iceServers: data.iceServers };
-                        turnLoaded = true;
-                    }
-                }
-            } catch (err) {
-                console.warn("Pa t kapab chaje /turn-config, itilizasyon STUN sèlman:", err);
-            }
-            return rtcConfig;
-        }
-
-        let localStream = null;
-        let camOn = true;
-        let micOn = true;
-        const peerConnections = {};
-        const pendingCandidates = {};
-
-        async function startLocalMedia() {
-            await loadTurnServers();
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                alert("Navigatè a pa sipòte kamera oswa sit la pa louvri an HTTPS.");
-                return null;
-            }
-            if (!localStream) {
-                try {
-                    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                    const selfBox = document.getElementById("selfVideoBox");
-                    const selfVideo = document.getElementById("self-video");
-                    selfBox.style.display = "flex";
-                    selfVideo.srcObject = localStream;
-
-                    document.getElementById("btnStartCall").style.display = "none";
-                    document.getElementById("btnToggleCam").style.display = "inline-block";
-                    document.getElementById("btnToggleMic").style.display = "inline-block";
-                } catch (err) {
-                    console.error("Erè kamera:", err);
-                    alert("Ou dwe bay pèmisyon pou kamera ak mikwo a nan navigatè a.");
-                    return null;
-                }
-            }
-            return localStream;
-        }
-
-        function toggleCamera() {
-            if (!localStream) return;
-            camOn = !camOn;
-            localStream.getVideoTracks().forEach(track => { track.enabled = camOn; });
-            document.getElementById("btnToggleCam").innerText = camOn ? "🎥 Kamera: ON" : "🎥 Kamera: OFF";
-        }
-
-        function toggleMic() {
-            if (!localStream) return;
-            micOn = !micOn;
-            localStream.getAudioTracks().forEach(track => { track.enabled = micOn; });
-            document.getElementById("btnToggleMic").innerText = micOn ? "🎤 Mikwo: ON" : "🎤 Mikwo: OFF";
-        }
-
-        async function createDominoPeerConnection(peerId, isInitiator) {
-            await loadTurnServers();
-            if (peerConnections[peerId]) return peerConnections[peerId];
-
-            const pc = new RTCPeerConnection(rtcConfig);
-            peerConnections[peerId] = pc;
-            pendingCandidates[peerId] = [];
-
-            if (localStream) {
-                localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-            }
-
-            pc.onicecandidate = (event) => {
-                if (event.candidate) {
-                    socket.emit("webrtc_signal", {
-                        to: peerId,
-                        signal: { type: "candidate", candidate: event.candidate }
-                    });
-                }
-            };
-
-            pc.ontrack = (event) => {
-                const remoteGrid = document.getElementById("remoteVideos") || document.getElementById("videoGrid");
-                if (!remoteGrid) return;
-                let vid = document.getElementById(`remote-video-${peerId}`);
-                if (!vid) {
-                    const box = document.createElement("div");
-                    box.id = `remote-box-${peerId}`;
-                    box.className = "video-box";
-                    vid = document.createElement("video");
-                    vid.id = `remote-video-${peerId}`;
-                    vid.autoplay = true;
-                    vid.playsInline = true;
-                    box.appendChild(vid);
-                    remoteGrid.appendChild(box);
-                }
-                if (event.streams && event.streams[0]) {
-                    vid.srcObject = event.streams[0];
-                }
-            };
-
-            if (isInitiator) {
-                const offer = await pc.createOffer();
-                await pc.setLocalDescription(offer);
-                socket.emit("webrtc_signal", {
-                    to: peerId,
-                    signal: { type: "offer", sdp: pc.localDescription }
-                });
-            }
-
-            return pc;
-        }
-
-        async function connectToAllPeers(playersInfo) {
-            if (!localStream || !Array.isArray(playersInfo)) return;
-            for (const p of playersInfo) {
-                if (p.id && p.id !== socket.id && !peerConnections[p.id]) {
-                    const shouldInitiate = socket.id > p.id;
-                    await createDominoPeerConnection(p.id, shouldInitiate);
-                }
-            }
-        }
-
-        async function enableVideoCall() {
-            const stream = await startLocalMedia();
-            if (stream && currentState && currentState.playersInfo) {
-                await connectToAllPeers(currentState.playersInfo);
-            }
-        }
-
-        socket.on("webrtc_signal", async (data) => {
-            const fromId = data.from;
-            const sig = data.signal;
-            if (!fromId || !sig) return;
-
-            const pc = await createDominoPeerConnection(fromId, false);
-            if (sig.type === "offer") {
-                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-                for (const c of (pendingCandidates[fromId] || [])) {
-                    await pc.addIceCandidate(new RTCIceCandidate(c));
-                }
-                pendingCandidates[fromId] = [];
-                const answer = await pc.createAnswer();
-                await pc.setLocalDescription(answer);
-                socket.emit("webrtc_signal", {
-                    to: fromId,
-                    signal: { type: "answer", sdp: pc.localDescription }
-                });
-            } else if (sig.type === "answer") {
-                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-                for (const c of (pendingCandidates[fromId] || [])) {
-                    await pc.addIceCandidate(new RTCIceCandidate(c));
-                }
-                pendingCandidates[fromId] = [];
-            } else if (sig.type === "candidate" && sig.candidate) {
-                if (pc.remoteDescription && pc.remoteDescription.type) {
-                    await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
-                } else {
-                    pendingCandidates[fromId] = pendingCandidates[fromId] || [];
-                    pendingCandidates[fromId].push(sig.candidate);
-                }
-            }
-        });
-
-        // ================= SAL RANKONT & PREZANTASYON =================
         let meetLocalStream = null;
         let screenStream = null;
-        let meetCamOn = true;
+        let meetCamOpen = false;
         let meetMicOn = true;
         let activePresenterId = null;
         let activePresenterName = null;
+        let activeCameraIds = [];
         let lastMeetingParticipants = [];
         const meetPeers = {};
         const meetPendingCandidates = {};
-        const meetRemoteStreams = {}; // peerId -> { cam: MediaStream, screen: MediaStream }
-        const remoteScreenExpected = {}; // peerId -> boolean
-        let screenTrackSenderMap = {}; // peerId -> RTCRtpSender
+        const meetRemoteStreams = {};
+        const remoteScreenExpected = {};
+        let screenTrackSenderMap = {};
 
         function ensurePeerStreams(peerId) {
             if (!meetRemoteStreams[peerId]) {
@@ -1214,17 +1586,30 @@
             return meetRemoteStreams[peerId];
         }
 
-        async function joinMeetingRoom() {
+        async function joinMeetingRoom(forcedRoomKey = null, forcedName = null) {
+            closeAllP2PConnections();
+            await disconnectLiveKitSFU();
             await loadTurnServers();
+
+            const targetRoom = forcedRoomKey
+                || ((invitedRoomFromUrl && invitedRoomFromUrl.startsWith('meeting__priv__')) ? invitedRoomFromUrl : 'meeting');
+            currentMeetingRoom = targetRoom;
+            const isPriv = targetRoom.startsWith('meeting__priv__');
+
             const nameInput = document.getElementById('username').value.trim();
-            const displayName = nameInput || prompt("Ekri non ou pou antre nan Sal Rankont la:") || "Patisipan";
+            const displayName = forcedName || nameInput || prompt("Ekri non ou pou antre nan Sal Rankont la:") || "Patisipan";
 
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('gameScreen').style.display = 'none';
             document.getElementById('meetingScreen').style.display = 'grid';
             document.getElementById('meetingUserBadge').innerText = `👤 ${displayName}`;
+            document.getElementById('meetingRoomTitle').innerText = isPriv
+                ? '🔒 Sal Rankont Prive (Max 10)'
+                : '📹 Sal Rankont & Prezantasyon';
+            document.getElementById('btnCreatePrivateMeeting').style.display = isPriv ? 'none' : 'inline-block';
+            document.getElementById('btnCopyActivePrivateMeeting').style.display = isPriv ? 'inline-block' : 'none';
 
-            socket.emit('join_meeting', { name: displayName });
+            socket.emit('join_meeting', { name: displayName, room: targetRoom });
         }
 
         function getOrCreateMeetRemoteBox(peerId, peerName) {
@@ -1255,6 +1640,42 @@
                 if (lbl) lbl.innerText = peerName;
             }
             return box;
+        }
+
+        function moderatorCloseParticipantMedia(targetId, action) {
+            if (!targetId || activePresenterId !== socket.id) return;
+            socket.emit('meeting_moderator_control', { targetId, action });
+        }
+
+        function renderModeratorControlsOnBoxes(participants) {
+            const iAmPresenter = Boolean(activePresenterId && activePresenterId === socket.id);
+            participants.forEach(p => {
+                if (!p.id || p.id === socket.id) return;
+                const box = document.getElementById(`meet-remote-box-${p.id}`);
+                if (!box) return;
+
+                let modBar = document.getElementById(`meet-mod-bar-${p.id}`);
+                if (!iAmPresenter) {
+                    if (modBar) modBar.remove();
+                    return;
+                }
+
+                if (!modBar) {
+                    modBar = document.createElement('div');
+                    modBar.id = `meet-mod-bar-${p.id}`;
+                    modBar.className = 'mod-actions';
+                    box.appendChild(modBar);
+                }
+
+                let html = '';
+                if (p.camera_open) {
+                    html += `<button type="button" class="mod-btn" onclick="moderatorCloseParticipantMedia('${p.id}', 'close_camera')" title="Fèmen kamera patisipan sa a">📷 Fèmen Kam</button>`;
+                }
+                if (!p.mic_muted) {
+                    html += `<button type="button" class="mod-btn" onclick="moderatorCloseParticipantMedia('${p.id}', 'mute_mic')" title="Fèmen mikwo patisipan sa a">🔇 Mikwo</button>`;
+                }
+                modBar.innerHTML = html;
+            });
         }
 
         function updatePresentationStage() {
@@ -1290,6 +1711,97 @@
             presVideo.srcObject = null;
         }
 
+        function updateMeetingCameraButtonsUI() {
+            const btnCam = document.getElementById('btnMeetCamToggle');
+            const selfBox = document.getElementById('meetSelfBox');
+            const selfLabel = document.getElementById('meetSelfLabel');
+            if (!btnCam) return;
+
+            const me = lastMeetingParticipants.find(p => p.id === socket.id);
+            const slotLabel = me?.role_slot === 'presenter'
+                ? ' (Prezantatè)'
+                : (me?.role_slot === 'questioner' ? ' (Kesyon/Sijesyon)' : '');
+
+            if (meetCamOpen) {
+                btnCam.innerText = `🎥 Fèmen Kamera Mwen${slotLabel}`;
+                btnCam.className = 'btn-red';
+                btnCam.disabled = false;
+                btnCam.style.opacity = '1';
+                if (selfBox) selfBox.style.display = 'flex';
+                if (selfLabel) selfLabel.innerText = `Ou menm${slotLabel}`;
+            } else {
+                const twoCamsBusy = activeCameraIds.length >= 2 && !activeCameraIds.includes(socket.id);
+                btnCam.innerText = twoCamsBusy ? "🎥 2 Kamera Deja Ouvè" : "🎥 Ouvri Kamera Mwen";
+                btnCam.className = 'btn-green';
+                btnCam.disabled = twoCamsBusy;
+                btnCam.style.opacity = twoCamsBusy ? '0.55' : '1';
+                if (selfBox) selfBox.style.display = 'none';
+            }
+        }
+
+        async function attachOrStopLocalCameraTracks(enableCamera) {
+            if (enableCamera) {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert("Navigatè a pa sipòte kamera oswa sit la pa an HTTPS.");
+                    return false;
+                }
+                if (!meetLocalStream) {
+                    meetLocalStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                    meetLocalStream.getAudioTracks().forEach(t => { t.enabled = meetMicOn; });
+                } else {
+                    meetLocalStream.getVideoTracks().forEach(t => { t.enabled = true; });
+                }
+                const selfVid = document.getElementById('meet-self-video');
+                if (selfVid) selfVid.srcObject = meetLocalStream;
+
+                for (const [peerId, pc] of Object.entries(meetPeers)) {
+                    const existingIds = new Set(pc.getSenders().map(s => s.track && s.track.id).filter(Boolean));
+                    meetLocalStream.getTracks().forEach(track => {
+                        if (!existingIds.has(track.id)) {
+                            pc.addTrack(track, meetLocalStream);
+                        }
+                    });
+                    await renegotiateMeetPeer(peerId, false);
+                }
+                return true;
+            } else {
+                if (meetLocalStream) {
+                    meetLocalStream.getVideoTracks().forEach(t => { t.enabled = false; });
+                }
+                return true;
+            }
+        }
+
+        async function toggleMeetingCamera() {
+            if (!meetCamOpen) {
+                if (activeCameraIds.length >= 2 && !activeCameraIds.includes(socket.id)) {
+                    alert("Gen 2 kamera deja ouvè (prezantatè a ak 1 moun ki gen kesyon/sijesyon).");
+                    return;
+                }
+                try {
+                    const ok = await attachOrStopLocalCameraTracks(true);
+                    if (!ok) return;
+                    socket.emit('meeting_camera_status', { cameraOpen: true });
+                } catch (err) {
+                    console.error("Erè kamera rankont:", err);
+                    alert("Bay navigatè a pèmisyon pou kamera ak mikwo.");
+                }
+            } else {
+                await attachOrStopLocalCameraTracks(false);
+                meetCamOpen = false;
+                socket.emit('meeting_camera_status', { cameraOpen: false });
+                updateMeetingCameraButtonsUI();
+            }
+        }
+
+        function toggleMeetingMic() {
+            meetMicOn = !meetMicOn;
+            if (meetLocalStream) {
+                meetLocalStream.getAudioTracks().forEach(t => { t.enabled = meetMicOn; });
+            }
+            document.getElementById('btnMeetMic').innerText = meetMicOn ? "🎤 Mikwo: ON" : "🎤 Mikwo: OFF";
+        }
+
         async function createMeetPeerConnection(peerId, peerName = '') {
             await loadTurnServers();
             if (meetPeers[peerId]) return meetPeers[peerId];
@@ -1300,7 +1812,7 @@
             ensurePeerStreams(peerId);
             getOrCreateMeetRemoteBox(peerId, peerName);
 
-            if (meetLocalStream) {
+            if (meetLocalStream && meetCamOpen) {
                 meetLocalStream.getTracks().forEach(track => {
                     pc.addTrack(track, meetLocalStream);
                 });
@@ -1351,18 +1863,14 @@
                         streams.cam.addTrack(track);
                         getOrCreateMeetRemoteBox(peerId, peerName);
                         const vid = document.getElementById(`meet-remote-video-${peerId}`);
-                        if (vid) {
-                            vid.srcObject = streams.cam;
-                        }
+                        if (vid) vid.srcObject = streams.cam;
                     }
                 } else if (track.kind === 'audio') {
                     streams.cam.getAudioTracks().forEach(t => streams.cam.removeTrack(t));
                     streams.cam.addTrack(track);
                     getOrCreateMeetRemoteBox(peerId, peerName);
                     const vid = document.getElementById(`meet-remote-video-${peerId}`);
-                    if (vid) {
-                        vid.srcObject = streams.cam;
-                    }
+                    if (vid) vid.srcObject = streams.cam;
                 }
             };
 
@@ -1382,51 +1890,6 @@
             } catch (err) {
                 console.warn("Erè negosyasyon ak patisipan:", peerId, err);
             }
-        }
-
-        async function startMeetingMedia() {
-            await loadTurnServers();
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                alert("Navigatè a pa sipòte kamera oswa sit la pa an HTTPS.");
-                return;
-            }
-            try {
-                if (!meetLocalStream) {
-                    meetLocalStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                }
-                document.getElementById('meetSelfBox').style.display = 'flex';
-                document.getElementById('meet-self-video').srcObject = meetLocalStream;
-                document.getElementById('btnMeetMedia').style.display = 'none';
-                document.getElementById('btnMeetCam').style.display = 'inline-block';
-                document.getElementById('btnMeetMic').style.display = 'inline-block';
-
-                for (const [peerId, pc] of Object.entries(meetPeers)) {
-                    const existingIds = new Set(pc.getSenders().map(s => s.track && s.track.id).filter(Boolean));
-                    meetLocalStream.getTracks().forEach(track => {
-                        if (!existingIds.has(track.id)) {
-                            pc.addTrack(track, meetLocalStream);
-                        }
-                    });
-                    await renegotiateMeetPeer(peerId, false);
-                }
-            } catch (err) {
-                console.error("Erè kamera rankont:", err);
-                alert("Bay navigatè a pèmisyon pou kamera ak mikwo.");
-            }
-        }
-
-        function toggleMeetingCam() {
-            if (!meetLocalStream) return;
-            meetCamOn = !meetCamOn;
-            meetLocalStream.getVideoTracks().forEach(t => { t.enabled = meetCamOn; });
-            document.getElementById('btnMeetCam').innerText = meetCamOn ? "🎥 Kamera: ON" : "🎥 Kamera: OFF";
-        }
-
-        function toggleMeetingMic() {
-            if (!meetLocalStream) return;
-            meetMicOn = !meetMicOn;
-            meetLocalStream.getAudioTracks().forEach(t => { t.enabled = meetMicOn; });
-            document.getElementById('btnMeetMic').innerText = meetMicOn ? "🎤 Mikwo: ON" : "🎤 Mikwo: OFF";
         }
 
         function updateShareScreenButtonState() {
@@ -1477,7 +1940,7 @@
                 return;
             }
             if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-                alert("Navigatè sa a pa sipòte pataj ekran. Sèvi ak Chrome/Edge sou òdinatè oswa yon navigatè ki sipòte pataj ekran.");
+                alert("Navigatè sa a pa sipòte pataj ekran.");
                 return;
             }
             try {
@@ -1490,9 +1953,7 @@
                 }
                 screenTrack.contentHint = 'detail';
                 activePresenterId = socket.id;
-
                 socket.emit('meeting_screen_status', { isPresenting: true });
-
                 updatePresentationStage();
                 updateShareScreenButtonState();
 
@@ -1528,19 +1989,13 @@
             for (const [peerId, pc] of Object.entries(meetPeers)) {
                 const sender = screenTrackSenderMap[peerId];
                 if (sender) {
-                    try {
-                        pc.removeTrack(sender);
-                    } catch (e) {
-                        console.warn("Erè retire sender ekran:", e);
-                    }
+                    try { pc.removeTrack(sender); } catch (_) {}
                     delete screenTrackSenderMap[peerId];
                     await renegotiateMeetPeer(peerId, false);
                 }
             }
 
-            if (activePresenterId === socket.id) {
-                activePresenterId = null;
-            }
+            if (activePresenterId === socket.id) activePresenterId = null;
             socket.emit('meeting_screen_status', { isPresenting: false });
             updatePresentationStage();
             updateShareScreenButtonState();
@@ -1566,6 +2021,43 @@
             msgDiv.scrollTop = msgDiv.scrollHeight;
         });
 
+        socket.on('meetingCameraError', (data) => {
+            meetCamOpen = false;
+            attachOrStopLocalCameraTracks(false);
+            if (Array.isArray(data?.activeCameraIds)) activeCameraIds = data.activeCameraIds;
+            updateMeetingCameraButtonsUI();
+            if (data?.message) alert(data.message);
+        });
+
+        socket.on('meetingCameraAllowed', (data) => {
+            meetCamOpen = Boolean(data?.cameraOpen);
+            updateMeetingCameraButtonsUI();
+        });
+
+        socket.on('meetingCameraForcedOff', (data) => {
+            meetCamOpen = false;
+            attachOrStopLocalCameraTracks(false);
+            updateMeetingCameraButtonsUI();
+            if (data?.message) alert(data.message);
+        });
+
+        socket.on('meetingHostControlApplied', async (data) => {
+            if (data?.closeCamera) {
+                meetCamOpen = false;
+                await attachOrStopLocalCameraTracks(false);
+            }
+            if (data?.muteMic) {
+                meetMicOn = false;
+                if (meetLocalStream) {
+                    meetLocalStream.getAudioTracks().forEach(t => { t.enabled = false; });
+                }
+                const btnMic = document.getElementById('btnMeetMic');
+                if (btnMic) btnMic.innerText = "🎤 Mikwo: OFF";
+            }
+            updateMeetingCameraButtonsUI();
+            if (data?.message) alert(data.message);
+        });
+
         socket.on('meetingScreenError', (data) => {
             if (data && data.message) alert(data.message);
             if (data && 'activePresenterId' in data) {
@@ -1581,17 +2073,28 @@
             lastMeetingParticipants = participants;
             activePresenterId = data.activePresenterId || null;
             activePresenterName = data.activePresenterName || null;
+            activeCameraIds = Array.isArray(data.activeCameraIds) ? data.activeCameraIds : [];
+
+            const me = participants.find(p => p.id === socket.id);
+            if (me) {
+                meetCamOpen = Boolean(me.camera_open);
+                if (!meetCamOpen && meetLocalStream) {
+                    await attachOrStopLocalCameraTracks(false);
+                }
+            }
 
             const listEl = document.getElementById('meetingParticipantsList');
             if (listEl) {
                 listEl.innerHTML = participants.map(p => {
                     const presTag = p.is_presenting ? ' 🖥️ <em>(Ap prezante)</em>' : '';
-                    return `<div class="player-tag">• ${p.name}${presTag}</div>`;
+                    const camTag = p.camera_open
+                        ? (p.role_slot === 'presenter' ? ' 🎥 <em>[Prezantatè]</em>' : ' 🎥 <em>[Kesyon/Sijesyon]</em>')
+                        : '';
+                    return `<div class="player-tag">• ${p.name}${presTag}${camTag}</div>`;
                 }).join('');
             }
 
             const activeIds = new Set(participants.map(p => p.id));
-
             for (const existingId of Object.keys(meetPeers)) {
                 if (!activeIds.has(existingId)) {
                     meetPeers[existingId].close();
@@ -1622,6 +2125,8 @@
                 }
             }
 
+            renderModeratorControlsOnBoxes(participants);
+            updateMeetingCameraButtonsUI();
             updatePresentationStage();
             updateShareScreenButtonState();
         });
@@ -1635,9 +2140,7 @@
             const pc = await createMeetPeerConnection(fromId, pObj ? pObj.name : '');
 
             if (sig.type === 'offer') {
-                if (sig.isScreen) {
-                    remoteScreenExpected[fromId] = true;
-                }
+                if (sig.isScreen) remoteScreenExpected[fromId] = true;
                 await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
                 for (const c of (meetPendingCandidates[fromId] || [])) {
                     await pc.addIceCandidate(new RTCIceCandidate(c));
