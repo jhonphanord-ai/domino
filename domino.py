@@ -512,38 +512,25 @@ def turn_config():
                 headers={"Content-Type": "application/json"},
                 method="POST"
             )
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with urllib.request.urlopen(req, timeout=5) as resp:
                 cred = json.loads(resp.read().decode('utf-8'))
                 username = cred.get("username")
                 password = cred.get("password")
                 if username and password:
                     ice_servers.extend([
                         {"urls": "stun:stun.relay.metered.ca:80"},
-                        {
-                            "urls": "turn:global.relay.metered.ca:80",
-                            "username": username,
-                            "credential": password
-                        },
-                        {
-                            "urls": "turn:global.relay.metered.ca:80?transport=tcp",
-                            "username": username,
-                            "credential": password
-                        },
-                        {
-                            "urls": "turn:global.relay.metered.ca:443",
-                            "username": username,
-                            "credential": password
-                        },
-                        {
-                            "urls": "turns:global.relay.metered.ca:443?transport=tcp",
-                            "username": username,
-                            "credential": password
-                        }
+                        {"urls": "turn:global.relay.metered.ca:80", "username": username, "credential": password},
+                        {"urls": "turn:global.relay.metered.ca:80?transport=tcp", "username": username, "credential": password},
+                        {"urls": "turn:global.relay.metered.ca:443", "username": username, "credential": password},
+                        {"urls": "turns:global.relay.metered.ca:443?transport=tcp", "username": username, "credential": password},
                     ])
         except Exception as e:
             print("Erè rekiperasyon Metered TURN:", e)
 
-    return jsonify({"iceServers": ice_servers})
+    response = jsonify({"iceServers": ice_servers})
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 
 def get_name_by_sid(room_key, sid):
