@@ -6,7 +6,18 @@
     <title>KersonDomino</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #143d30; color: white; margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: radial-gradient(circle at 25% 20%, #1e6b4b 0%, #103b2c 55%, #081e17 100%);
+            color: white;
+            margin: 0;
+            padding: 15px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
         .container { width: 100%; max-width: 1150px; display: grid; grid-template-columns: 2.3fr 1fr; gap: 15px; }
         @media (max-width: 820px) { .container { grid-template-columns: 1fr; } }
 
@@ -15,12 +26,116 @@
         .teamA { color: #4fc3f7; }
         .teamB { color: #ffb74d; }
 
-        .login-card { text-align: center; max-width: 430px; width: 100%; margin-top: 40px; }
-        .competition-trigger-box {
-            margin-top: 16px;
-            padding-top: 14px;
-            border-top: 1px solid rgba(255, 255, 255, 0.16);
+        /* ================= PAJ AKEY KERSONDOMINO ================= */
+        .hero-landing {
+            width: 100%;
+            max-width: 1180px;
+            background: linear-gradient(135deg, rgba(11, 59, 43, 0.94), rgba(7, 33, 25, 0.96));
+            border: 2px solid rgba(255, 235, 59, 0.45);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
         }
+        .hero-main-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 0.95fr;
+            gap: 24px;
+            align-items: center;
+        }
+        @media (max-width: 900px) {
+            .hero-main-grid { grid-template-columns: 1fr; }
+            body { justify-content: flex-start; }
+        }
+
+        .hero-brand-panel {
+            padding: 16px 12px;
+            text-align: center;
+        }
+        .hero-crown {
+            font-size: 40px;
+            line-height: 1;
+            margin-bottom: 6px;
+            filter: drop-shadow(0 3px 8px rgba(255, 215, 0, 0.5));
+        }
+        .hero-title {
+            margin: 0;
+            font-size: clamp(38px, 5.4vw, 64px);
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            background: linear-gradient(180deg, #fff59d 0%, #fbc02d 55%, #f57f17 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-tagline {
+            margin: 12px auto 10px auto;
+            display: inline-block;
+            padding: 7px 18px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 235, 59, 0.4);
+            font-size: clamp(14px, 1.8vw, 18px);
+            font-weight: 700;
+            color: #e8f5e9;
+        }
+        .hero-subtitle {
+            margin: 10px 0 0 0;
+            font-size: clamp(17px, 2.1vw, 23px);
+            font-style: italic;
+            font-weight: 600;
+            color: #ffe082;
+        }
+
+        .login-card {
+            background: rgba(7, 29, 22, 0.88);
+            border: 2px solid #ffeb3b;
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        }
+        .login-card h2 {
+            margin: 0 0 6px 0;
+            font-size: 21px;
+            color: #ffffff;
+        }
+        .login-card h2 span {
+            color: #ffeb3b;
+        }
+        .login-hint {
+            margin: 0 0 12px 0;
+            font-size: 13px;
+            color: #c8e6c9;
+        }
+
+        .btn-enter-room {
+            width: 100%;
+            background: linear-gradient(135deg, #ff9800, #ef6c00);
+            color: #ffffff;
+            border: 1px solid #ffd54f;
+            padding: 11px 14px;
+            font-size: 15px;
+            font-weight: 800;
+            border-radius: 8px;
+        }
+
+        .hero-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 12px 0;
+            color: #b2dfdb;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .hero-divider::before, .hero-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
         .btn-competition {
             width: 100%;
             background: linear-gradient(135deg, #f59e0b, #d97706);
@@ -29,9 +144,33 @@
             padding: 11px 14px;
             font-size: 15px;
             font-weight: 800;
-            border-radius: 7px;
+            border-radius: 8px;
         }
         .btn-competition:hover { opacity: 0.95; }
+
+        .btn-meeting-entry {
+            width: 100%;
+            background: linear-gradient(135deg, #0288d1, #01579b);
+            color: #ffffff;
+            border: 1px solid #81d4fa;
+            padding: 11px 14px;
+            font-size: 14px;
+            font-weight: 800;
+            border-radius: 8px;
+            margin-top: 9px;
+        }
+
+        .hero-footer-banner {
+            margin-top: 20px;
+            background: linear-gradient(90deg, #f59e0b, #ffeb3b, #f59e0b);
+            color: #102a1e;
+            font-weight: 800;
+            font-size: clamp(13px, 1.7vw, 17px);
+            text-align: center;
+            padding: 10px 16px;
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+        }
 
         .btn-private {
             background: linear-gradient(135deg, #7c3aed, #5b21b6);
@@ -293,11 +432,11 @@
         .msg { margin-bottom: 6px; word-wrap: break-word; }
         .msg-sys { color: #aed581; font-style: italic; }
         .chat-input { display: flex; gap: 5px; }
-        input { padding: 10px; border-radius: 5px; border: none; font-size: 14px; color: #111; }
+        input { padding: 10px; border-radius: 7px; border: none; font-size: 14px; color: #111; }
         .login-card input, .modal-box input { width: 100%; }
         .chat-input input { flex: 1; }
-        button { padding: 9px 14px; font-size: 14px; cursor: pointer; border-radius: 5px; border: none; background: #ff9800; color: white; font-weight: bold; }
-        button:hover { opacity: 0.9; }
+        button { padding: 9px 14px; font-size: 14px; cursor: pointer; border-radius: 6px; border: none; background: #ff9800; color: white; font-weight: bold; }
+        button:hover { opacity: 0.92; }
         .btn-green { background: #2e7d32; }
         .btn-red { background: #c62828; }
         .btn-blue { background: #0277bd; }
@@ -356,31 +495,44 @@
 </head>
 <body>
 
-    <div id="loginScreen" class="card login-card">
-        <h2 style="margin-top: 0;">Kerson Domino (2, 3 oswa 4 Jwè)</h2>
+    <div id="loginScreen" class="hero-landing">
+        <div class="hero-main-grid">
+            <div class="hero-brand-panel">
+                <div class="hero-crown">👑</div>
+                <h1 class="hero-title">KersonDomino</h1>
+                <div class="hero-tagline">Jwe • Rankontre • Prezante • Kolabore</div>
+                <div class="hero-subtitle">Yon sèl platfòm, anpil posiblite !</div>
+            </div>
 
-        <div id="privateInviteBanner" class="private-invite-banner"></div>
+            <div class="login-card">
+                <h2>Kerson Domino (<span>2, 3 oswa 4 Jwè</span>)</h2>
 
-        <p>Chwazi si w vle <strong>Jwe</strong> oswa <strong>Asiste</strong> pati a.</p>
-        <input type="text" id="username" placeholder="Ekri non ou..." style="margin-bottom: 10px;" onkeypress="if(event.key==='Enter') joinGame()">
+                <div id="privateInviteBanner" class="private-invite-banner"></div>
 
-        <div class="mode-group">
-            <button type="button" id="btnModePlay" class="mode-btn active" onclick="selectMode('play', 'simple')">🎮 Jwe</button>
-            <button type="button" id="btnModeSpectate" class="mode-btn" onclick="selectMode('spectate', 'simple')">👀 Asiste</button>
+                <p class="login-hint">Chwazi si w vle <strong>Jwe</strong> oswa <strong>Asiste</strong> pati a.</p>
+                <input type="text" id="username" placeholder="Ekri non ou..." style="margin-bottom: 10px;" onkeypress="if(event.key==='Enter') joinGame()">
+
+                <div class="mode-group">
+                    <button type="button" id="btnModePlay" class="mode-btn active" onclick="selectMode('play', 'simple')">🎮 Jwe</button>
+                    <button type="button" id="btnModeSpectate" class="mode-btn" onclick="selectMode('spectate', 'simple')">👀 Asiste</button>
+                </div>
+
+                <button type="button" class="btn-enter-room" onclick="joinGame()">Antre nan Sal la</button>
+
+                <div class="hero-divider">Oswa</div>
+
+                <button type="button" class="btn-competition" onclick="openCompetitionModal()">
+                    🏆 Konpetisyon KersonDomino
+                </button>
+
+                <button type="button" class="btn-meeting-entry" onclick="joinMeetingRoom()">
+                    📹 Sal Rankont &amp; Prezantasyon (San Domino)
+                </button>
+            </div>
         </div>
 
-        <button onclick="joinGame()" style="width: 100%;">Antre nan Sal la</button>
-
-        <div class="competition-trigger-box">
-            <button type="button" class="btn-competition" onclick="openCompetitionModal()">
-                🏆 Konpetisyon KersonDomino
-            </button>
-        </div>
-
-        <div style="margin-top: 10px;">
-            <button type="button" class="btn-blue" onclick="joinMeetingRoom()" style="width: 100%; padding: 11px;">
-                📹 Sal Rankont & Prezantasyon (San Domino)
-            </button>
+        <div class="hero-footer-banner">
+            KersonDomino, plis pase yon jwèt... se yon platfòm pou kominote a !
         </div>
     </div>
 
@@ -475,7 +627,7 @@
                     🔗 Mòd P2P (2–4 Jwè sèlman) | Asistan yo resevwa flux via SFU
                 </div>
                 <div class="video-controls">
-                    <button id="btnStartCall" class="btn-green" onclick="enableVideoCall()">📹 Louvri Kamera & Mikwo</button>
+                    <button id="btnStartCall" class="btn-green" onclick="enableVideoCall()">📹 Louvri Kamera &amp; Mikwo</button>
                     <button id="btnToggleCam" class="btn-blue" onclick="toggleCamera()" style="display:none;">🎥 Kamera: ON</button>
                     <button id="btnToggleMic" class="btn-blue" onclick="toggleMic()" style="display:none;">🎤 Mikwo: ON</button>
                 </div>
@@ -533,7 +685,7 @@
     <div id="meetingScreen" class="container" style="display:none;">
         <div class="card">
             <div class="room-top-bar">
-                <h2 style="margin:0; color:#4fc3f7;" id="meetingRoomTitle">📹 Sal Rankont & Prezantasyon</h2>
+                <h2 style="margin:0; color:#4fc3f7;" id="meetingRoomTitle">📹 Sal Rankont &amp; Prezantasyon</h2>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                     <span id="meetingUserBadge" style="font-size:13px; background:rgba(255,255,255,0.12); padding:5px 10px; border-radius:6px;"></span>
                     <button type="button" id="btnCreatePrivateMeeting" class="btn-private" onclick="requestCreatePrivateRoom('meeting')">
@@ -754,6 +906,7 @@
             const isPriv = currentRoom.includes('__priv__');
             const base = getBaseRoomType(currentRoom);
 
+            document.body.style.justifyContent = 'flex-start';
             document.getElementById('competitionModal').style.display = 'none';
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('meetingScreen').style.display = 'none';
@@ -1599,6 +1752,7 @@
             const nameInput = document.getElementById('username').value.trim();
             const displayName = forcedName || nameInput || prompt("Ekri non ou pou antre nan Sal Rankont la:") || "Patisipan";
 
+            document.body.style.justifyContent = 'flex-start';
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('gameScreen').style.display = 'none';
             document.getElementById('meetingScreen').style.display = 'grid';
