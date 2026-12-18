@@ -1203,19 +1203,40 @@
         let micOn = true;
         const peerConnections = {};
         const pendingCandidates = {};
+        const peerState = {}; // peerId -> { pc, polite, makingOffer, ignoreOffer, isSettingRemoteAnswerPending }
+
+        function getPeerState(peerId) {
+            if (!peerState[peerId]) {
+                peerState[peerId] = {
+                    pc: null,
+                    polite: false,
+                    makingOffer: false,
+                    ignoreOffer: false,
+                    isSettingRemoteAnswerPending: false
+                };
+            }
+            return peerState[peerId];
+        }
 
         let livekitRoom = null;
         let livekitRolePublished = false;
 
-        async function loadTurnServers() {
-            if (turnLoaded) return rtcConfig;
+        let turnLoadedAt = 0;
+        const TURN_REFRESH_MS = 50 * 60 * 1000; // 50 minit
+
+        async function loadTurnServers(forceRefresh = false) {
+            const now = Date.now();
+            if (turnLoaded && !forceRefresh && (now - turnLoadedAt) < TURN_REFRESH_MS) {
+                return rtcConfig;
+            }
             try {
-                const res = await fetch("/turn-config");
+                const res = await fetch("/turn-config", { cache: "no-store" });
                 if (res.ok) {
                     const data = await res.json();
                     if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
                         rtcConfig = { iceServers: data.iceServers };
                         turnLoaded = true;
+                        turnLoadedAt = now;
                     }
                 }
             } catch (err) {
@@ -1229,6 +1250,7 @@
                 try { pc.close(); } catch (_) {}
                 delete peerConnections[peerId];
                 delete pendingCandidates[peerId];
+                delete peerState[peerId];
                 const box = document.getElementById(`remote-box-${peerId}`);
                 if (box) box.remove();
             }
@@ -1240,6 +1262,7 @@
                     try { peerConnections[peerId].close(); } catch (_) {}
                     delete peerConnections[peerId];
                     delete pendingCandidates[peerId];
+                    delete peerState[peerId];
                     const box = document.getElementById(`remote-box-${peerId}`);
                     if (box) box.remove();
                 }
@@ -1378,65 +1401,82 @@
             }
         }
 
-        async function createDominoPeerConnection(peerId, isInitiator) {
+        async function createDominoPeerConnection(peerId) {
             const activeIds = new Set((currentState?.p2pPeerIds) || []);
             if (!currentState || currentState.role !== 'player' || !activeIds.has(peerId)) {
                 return null;
             }
 
             await loadTurnServers();
-            if (peerConnections[peerId]) return peerConnections[peerId];
+            const st = getPeerState(peerId);
+            if (st.pc) return st.pc;
 
             const pc = new RTCPeerConnection(rtcConfig);
+            st.pc = pc;
             peerConnections[peerId] = pc;
             pendingCandidates[peerId] = [];
 
+            const polite = socket.id > peerId; // yon sèl bò fè rollback lè gen kolizyon
+            st.polite = polite;
+
             if (localStream) {
-                localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+                const currentTracks = new Set(pc.getSenders().map(s => s.track).filter(Boolean));
+                localStream.getTracks().forEach(track => {
+                    if (!currentTracks.has(track)) pc.addTrack(track, localStream);
+                });
             }
+
+            pc.onnegotiationneeded = async () => {
+                try {
+                    st.makingOffer = true;
+                    const offer = await pc.createOffer();
+                    if (pc.signalingState !== 'stable') return;
+                    await pc.setLocalDescription(offer);
+                    socket.emit('webrtc_signal', {
+                        to: peerId,
+                        signal: { description: pc.localDescription }
+                    });
+                } catch (err) {
+                    console.warn('Negotiation error:', peerId, err);
+                } finally {
+                    st.makingOffer = false;
+                }
+            };
 
             pc.onicecandidate = (event) => {
                 if (event.candidate) {
-                    socket.emit("webrtc_signal", {
+                    socket.emit('webrtc_signal', {
                         to: peerId,
-                        signal: { type: "candidate", candidate: event.candidate }
+                        signal: { candidate: event.candidate }
                     });
                 }
             };
 
             pc.ontrack = (event) => {
-                const grid = document.getElementById("videoGrid");
+                const grid = document.getElementById('videoGrid');
                 if (!grid) return;
                 let vid = document.getElementById(`remote-video-${peerId}`);
                 if (!vid) {
-                    const box = document.createElement("div");
+                    const box = document.createElement('div');
                     box.id = `remote-box-${peerId}`;
-                    box.className = "video-box";
-                    vid = document.createElement("video");
+                    box.className = 'video-box';
+                    vid = document.createElement('video');
                     vid.id = `remote-video-${peerId}`;
                     vid.autoplay = true;
                     vid.playsInline = true;
-                    const lbl = document.createElement("span");
-                    lbl.className = "video-label";
+                    const lbl = document.createElement('span');
+                    lbl.className = 'video-label';
                     const pObj = (currentState?.playersInfo || []).find(p => p.id === peerId);
-                    lbl.innerText = pObj ? `${pObj.name} (P2P)` : "Jwè (P2P)";
+                    lbl.innerText = pObj ? `${pObj.name} (P2P)` : 'Jwè (P2P)';
                     box.appendChild(vid);
                     box.appendChild(lbl);
                     grid.appendChild(box);
                 }
-                if (event.streams && event.streams[0]) {
-                    vid.srcObject = event.streams[0];
+                const stream = event.streams?.[0] || new MediaStream([event.track]);
+                if (vid.srcObject !== stream) {
+                    vid.srcObject = stream;
                 }
             };
-
-            if (isInitiator) {
-                const offer = await pc.createOffer();
-                await pc.setLocalDescription(offer);
-                socket.emit("webrtc_signal", {
-                    to: peerId,
-                    signal: { type: "offer", sdp: pc.localDescription }
-                });
-            }
 
             return pc;
         }
@@ -1451,9 +1491,15 @@
 
             if (!localStream || !Array.isArray(playersInfo)) return;
             for (const p of playersInfo) {
-                if (p.id && p.id !== socket.id && !peerConnections[p.id]) {
-                    const shouldInitiate = socket.id > p.id;
-                    await createDominoPeerConnection(p.id, shouldInitiate);
+                if (!p.id || p.id === socket.id) continue;
+                const pc = await createDominoPeerConnection(p.id);
+                if (!pc) continue;
+                const senders = pc.getSenders();
+                const existingTrackIds = new Set(senders.map(s => s.track?.id).filter(Boolean));
+                for (const track of localStream.getTracks()) {
+                    if (!existingTrackIds.has(track.id)) {
+                        pc.addTrack(track, localStream); // sa deklanche onnegotiationneeded otomatikman
+                    }
                 }
             }
         }
@@ -1546,41 +1592,57 @@
             }
         }
 
-        socket.on("webrtc_signal", async (data) => {
+        socket.on('webrtc_signal', async (data) => {
             if (!currentState || currentState.role !== 'player') return;
             const fromId = data.from;
             const sig = data.signal;
             const activeIds = new Set((currentState.p2pPeerIds) || []);
             if (!fromId || !sig || !activeIds.has(fromId)) return;
 
-            const pc = await createDominoPeerConnection(fromId, false);
+            const pc = await createDominoPeerConnection(fromId);
+            const st = getPeerState(fromId);
             if (!pc) return;
 
-            if (sig.type === "offer") {
-                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-                for (const c of (pendingCandidates[fromId] || [])) {
-                    await pc.addIceCandidate(new RTCIceCandidate(c));
+            try {
+                if (sig.description) {
+                    const desc = sig.description;
+                    const offerCollision =
+                        desc.type === 'offer' &&
+                        (st.makingOffer || pc.signalingState !== 'stable');
+
+                    st.ignoreOffer = !st.polite && offerCollision;
+                    if (st.ignoreOffer) return;
+
+                    st.isSettingRemoteAnswerPending = desc.type === 'answer';
+                    await pc.setRemoteDescription(desc);
+                    st.isSettingRemoteAnswerPending = false;
+
+                    for (const c of (pendingCandidates[fromId] || [])) {
+                        await pc.addIceCandidate(c);
+                    }
+                    pendingCandidates[fromId] = [];
+
+                    if (desc.type === 'offer') {
+                        const answer = await pc.createAnswer();
+                        await pc.setLocalDescription(answer);
+                        socket.emit('webrtc_signal', {
+                            to: fromId,
+                            signal: { description: pc.localDescription }
+                        });
+                    }
+                } else if (sig.candidate) {
+                    try {
+                        if (pc.remoteDescription) {
+                            await pc.addIceCandidate(sig.candidate);
+                        } else {
+                            pendingCandidates[fromId].push(sig.candidate);
+                        }
+                    } catch (err) {
+                        if (!st.ignoreOffer) throw err;
+                    }
                 }
-                pendingCandidates[fromId] = [];
-                const answer = await pc.createAnswer();
-                await pc.setLocalDescription(answer);
-                socket.emit("webrtc_signal", {
-                    to: fromId,
-                    signal: { type: "answer", sdp: pc.localDescription }
-                });
-            } else if (sig.type === "answer") {
-                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-                for (const c of (pendingCandidates[fromId] || [])) {
-                    await pc.addIceCandidate(new RTCIceCandidate(c));
-                }
-                pendingCandidates[fromId] = [];
-            } else if (sig.type === "candidate" && sig.candidate) {
-                if (pc.remoteDescription && pc.remoteDescription.type) {
-                    await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
-                } else {
-                    pendingCandidates[fromId] = pendingCandidates[fromId] || [];
-                    pendingCandidates[fromId].push(sig.candidate);
-                }
+            } catch (err) {
+                console.error('Signal error from', fromId, err);
             }
         });
 
@@ -2322,3 +2384,6 @@
                 }
             }
         });
+    </script>
+</body>
+</html>
